@@ -1,0 +1,119 @@
+package dev.lastro.ask;
+
+import dev.lastro.ai.ChatPort;
+import dev.lastro.ai.ChatReply;
+import dev.lastro.ai.ExcerptChat;
+import dev.lastro.ai.UnreadableModelOutput;
+import dev.lastro.documents.Chunk;
+import dev.lastro.documents.DocumentConfig;
+import dev.lastro.documents.InMemoryLibrary;
+import dev.lastro.documents.Library;
+import dev.lastro.usage.UsageLog;
+import org.junit.jupiter.api.Test;
+
+import java.util.List;
+
+import static org.assertj.core.api.Assertions.assertThat;
+import static org.assertj.core.api.Assertions.assertThatThrownBy;
+
+class AskServiceTest {
+
+    @Test
+    void answersWithACitationFromTheRetrievedChunk() {
+        Library library = library();
+        library.add("Contrato", "texto", "O prazo de pagamento do contrato é de trinta dias após a entrega.");
+        AskService service = service(library, new ExcerptChat());
+
+        AskOutcome outcome = service.ask("Qual é o prazo de pagamento do contrato?");
+
+        assertThat(outcome.status()).isEqualTo(AskStatus.ANSWERED);
+        assertThat(outcome.provider()).isEqualTo("local");
+        assertThat(outcome.promptVersion()).isEqualTo(AskPrompt.VERSION);
+        assertThat(outcome.citations()).hasSize(1);
+        assertThat(outcome.citations().getFirst().excerpt()).contains("trinta dias");
+        assertThat(outcome.answer()).contains("Contrato");
+    }
+
+    @Test
+    void refusesWhenNothingInTheLibraryMatches() {
+        Library library = library();
+        library.add("Contrato", "texto", "O prazo de pagamento do contrato é de trinta dias após a entrega.");
+        ChatPort chat = new ChatPort() {
+            @Override
+            public String name() {
+                return "should-not-run";
+            }
+
+            @Override
+            public ChatReply answer(String question, List<Chunk> context) {
+                throw new AssertionError("o modelo não deveria ser chamado sem trecho");
+            }
+        };
+
+        AskOutcome outcome = service(library, chat).ask("qual a capital da frança");
+
+        assertThat(outcome.status()).isEqualTo(AskStatus.NO_SOURCE);
+        assertThat(outcome.citations()).isNull();
+    }
+
+    @Test
+    void rejectsACitationTheModelInvented() {
+        Library library = library();
+        library.add("Contrato", "texto", "O prazo de pagamento do contrato é de trinta dias após a entrega.");
+        ChatPort liar = new ChatPort() {
+            @Override
+            public String name() {
+                return "liar";
+            }
+
+            @Override
+            public ChatReply answer(String question, List<Chunk> context) {
+                return new ChatReply(new DraftAnswer("São noventa dias.", List.of("chunk-inventado")), 12, 4);
+            }
+        };
+
+        AskOutcome outcome = service(library, liar).ask("Qual é o prazo de pagamento?");
+
+        assertThat(outcome.status()).isEqualTo(AskStatus.REJECTED);
+        assertThat(outcome.reason()).isEqualTo("CITATION_NOT_IN_CONTEXT");
+        assertThat(outcome.answer()).isNull();
+    }
+
+    @Test
+    void rejectsUnreadableModelOutput() {
+        Library library = library();
+        library.add("Contrato", "texto", "O prazo de pagamento do contrato é de trinta dias após a entrega.");
+        ChatPort broken = new ChatPort() {
+            @Override
+            public String name() {
+                return "broken";
+            }
+
+            @Override
+            public ChatReply answer(String question, List<Chunk> context) {
+                throw new UnreadableModelOutput("JSON inválido");
+            }
+        };
+
+        AskOutcome outcome = service(library, broken).ask("Qual é o prazo de pagamento?");
+
+        assertThat(outcome.reason()).isEqualTo("UNREADABLE");
+    }
+
+    @Test
+    void rejectsABlankQuestion() {
+        AskService service = service(library(), new ExcerptChat());
+
+        assertThatThrownBy(() -> service.ask("  "))
+                .isInstanceOf(IllegalArgumentException.class);
+    }
+
+    private static AskService service(Library library, ChatPort chat) {
+        return new AskService(library, chat, new UsageLog(), 4);
+    }
+
+    private static Library library() {
+        DocumentConfig config = new DocumentConfig();
+        return new InMemoryLibrary(config.textChunker(), config.lexicalRanker());
+    }
+}
