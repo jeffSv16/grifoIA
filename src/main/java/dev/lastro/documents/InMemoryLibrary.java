@@ -1,6 +1,6 @@
 package dev.lastro.documents;
 
-import dev.lastro.web.BadUpload;
+import org.springframework.boot.autoconfigure.condition.ConditionalOnProperty;
 import org.springframework.stereotype.Component;
 
 import java.time.Instant;
@@ -12,6 +12,7 @@ import java.util.Optional;
 import java.util.UUID;
 
 @Component
+@ConditionalOnProperty(prefix = "lastro", name = "store", havingValue = "memory", matchIfMissing = true)
 public class InMemoryLibrary implements Library {
 
     private final TextChunker chunker;
@@ -28,14 +29,8 @@ public class InMemoryLibrary implements Library {
 
     @Override
     public StoredDocument add(String title, String sourceName, String text) {
-        String cleaned = text == null ? "" : text.trim();
-        if (cleaned.isEmpty()) {
-            throw new BadUpload("O documento não tem texto.");
-        }
-        List<String> parts = chunker.split(cleaned);
-        if (parts.isEmpty()) {
-            throw new BadUpload("O documento não tem texto.");
-        }
+        PreparedDocument prepared = PreparedDocument.from(chunker, text);
+        List<String> parts = prepared.parts;
 
         String documentId = UUID.randomUUID().toString();
         List<Chunk> chunks = new ArrayList<>();
@@ -46,7 +41,7 @@ public class InMemoryLibrary implements Library {
                 documentId,
                 title,
                 sourceName,
-                cleaned.length(),
+                prepared.characters,
                 chunks.size(),
                 Instant.now()
         );

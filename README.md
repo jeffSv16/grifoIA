@@ -13,13 +13,13 @@ O modelo escreve. O Java decide se a resposta pode sair.
 - Com o perfil `openai`, chama o `gpt-5-mini` pelo Spring AI 2.1 e exige um JSON `answer` + `citations`.
 - Recusa resposta vazia, JSON ilegível, citação ausente ou citação de um id que não estava no contexto.
 - Guarda em memória as últimas chamadas em `GET /api/usage`. O processo reinicia e isso some.
+- Com o perfil `supabase`, documento e trecho ficam no Postgres do Supabase. A busca ainda é por palavras, lendo os trechos de lá.
 
-A base também é em memória. Reiniciar o processo esvazia os documentos.
+Sem esse perfil, a base é em memória. Reiniciar o processo esvazia os documentos.
 
 ## O que ainda não existe
 
-- Postgres e pgvector.
-- Embedding. A busca deste corte é lexical de propósito: a trava de citação não depende do vetor.
+- pgvector e embedding. A busca deste corte é lexical de propósito: a trava de citação não depende do vetor.
 - Claude, Gemini e Ollama. A porta `ChatPort` é o lugar deles.
 - Foto e PDF escaneado. PDF sem texto selecionável é recusado.
 - Teto de custo persistido e tela.
@@ -59,6 +59,19 @@ $env:OPENAI_API_KEY = "cole-a-chave"
 
 O `gpt-5-mini` não recebe `temperature`. O prompt versionado é `lastro-ask-v1`.
 
+## Supabase
+
+A URL é a conexão direta do projeto, na porta 5432. A senha fica fora do Git. O modelo está em `.env.example`.
+
+```powershell
+$env:SUPABASE_DB_URL = "jdbc:postgresql://db.SEU_PROJETO.supabase.co:5432/postgres"
+$env:SUPABASE_DB_USER = "postgres"
+$env:SUPABASE_DB_PASSWORD = "a-senha"
+.\mvnw.cmd spring-boot:run -Dspring-boot.run.profiles=supabase
+```
+
+Na primeira subida o Flyway cria as tabelas `document` e `chunk`.
+
 ## Próximo corte
 
-Trocar a biblioteca em memória por Postgres, gravar embedding com `text-embedding-3-small` no pgvector e manter a mesma trava. A busca muda. A regra de citação fica.
+Gravar o embedding com `text-embedding-3-small` no pgvector e buscar por vetor. A trava de citação fica.

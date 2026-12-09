@@ -5,9 +5,10 @@ import dev.lastro.ai.ChatReply;
 import dev.lastro.ai.ExcerptChat;
 import dev.lastro.ai.UnreadableModelOutput;
 import dev.lastro.documents.Chunk;
-import dev.lastro.documents.DocumentConfig;
 import dev.lastro.documents.InMemoryLibrary;
+import dev.lastro.documents.LexicalRanker;
 import dev.lastro.documents.Library;
+import dev.lastro.documents.TextChunker;
 import dev.lastro.usage.UsageLog;
 import org.junit.jupiter.api.Test;
 
@@ -113,7 +114,6 @@ class AskServiceTest {
     }
 
     private static Library library() {
-        DocumentConfig config = new DocumentConfig();
-        return new InMemoryLibrary(config.textChunker(), config.lexicalRanker());
+        return new InMemoryLibrary(new TextChunker(800, 120), new LexicalRanker());
     }
 }
