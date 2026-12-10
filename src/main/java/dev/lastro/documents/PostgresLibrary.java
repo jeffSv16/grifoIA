@@ -1,5 +1,6 @@
 package dev.lastro.documents;
 
+import dev.lastro.ai.EmbeddingPort;
 import org.springframework.boot.autoconfigure.condition.ConditionalOnProperty;
 import org.springframework.jdbc.core.simple.JdbcClient;
 import org.springframework.stereotype.Component;
@@ -22,24 +23,25 @@ public class PostgresLibrary implements Library {
     private final JdbcClient jdbc;
     private final TransactionTemplate transactions;
     private final TextChunker chunker;
-    private final LexicalRanker ranker;
+    private final EmbeddingPort embeddings;
 
     public PostgresLibrary(
             JdbcClient jdbc,
             PlatformTransactionManager transactions,
             TextChunker chunker,
-            LexicalRanker ranker
+            EmbeddingPort embeddings
     ) {
         this.jdbc = jdbc;
         this.transactions = new TransactionTemplate(transactions);
         this.chunker = chunker;
-        this.ranker = ranker;
+        this.embeddings = embeddings;
     }
 
     @Override
     public StoredDocument add(String title, String sourceName, String text) {
         PreparedDocument prepared = PreparedDocument.from(chunker, text);
-        return transactions.execute(status -> insert(title, sourceName, prepared));
+        List<float[]> vectors = embeddings.embedAll(prepared.parts);
+        return transactions.execute(status -> insert(title, sourceName, prepared, vectors));
     }
 
     @Override
@@ -95,17 +97,25 @@ public class PostgresLibrary implements Library {
 
     @Override
     public List<Chunk> search(String question, int limit) {
-        List<Chunk> chunks = jdbc.sql("""
+        if (limit < 1 || question == null || question.isBlank()) {
+            return List.of();
+        }
+        float[] vector = embeddings.embed(question);
+        return jdbc.sql("""
                         select c.id, c.document_id, d.title, c.text, c.position
                         from chunk c
                         join document d on d.id = c.document_id
+                        where c.embedding is not null
+                        order by c.embedding <=> cast(:embedding as vector)
+                        limit :limit
                         """)
+                .param("embedding", VectorLiteral.format(vector))
+                .param("limit", limit)
                 .query(PostgresLibrary::chunk)
                 .list();
-        return ranker.rank(question, chunks, limit);
     }
 
-    private StoredDocument insert(String title, String sourceName, PreparedDocument prepared) {
+    private StoredDocument insert(String title, String sourceName, PreparedDocument prepared, List<float[]> vectors) {
         UUID documentId = UUID.randomUUID();
         Instant createdAt = Instant.now();
         jdbc.sql("""
@@ -120,13 +130,14 @@ public class PostgresLibrary implements Library {
                 .update();
         for (int index = 0; index < prepared.parts.size(); index++) {
             jdbc.sql("""
-                            insert into chunk (id, document_id, position, text)
-                            values (:id, :documentId, :position, :text)
+                            insert into chunk (id, document_id, position, text, embedding)
+                            values (:id, :documentId, :position, :text, cast(:embedding as vector))
                             """)
                     .param("id", UUID.randomUUID())
                     .param("documentId", documentId)
                     .param("position", index)
                     .param("text", prepared.parts.get(index))
+                    .param("embedding", VectorLiteral.format(vectors.get(index)))
                     .update();
         }
         return new StoredDocument(

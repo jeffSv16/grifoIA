@@ -8,19 +8,18 @@ O modelo escreve. O Java decide se a resposta pode sair.
 
 - Recebe texto (`POST /api/documents/text`) ou PDF/txt/md (`POST /api/documents/file`).
 - Quebra o texto em trechos de até 800 caracteres.
-- Recupera até 4 trechos por sobreposição de palavras.
-- Com o provedor `local`, cita o melhor trecho sem chamar a rede. Serve para rodar e para os testes.
-- Com o perfil `openai`, chama o `gpt-5-mini` pelo Spring AI 2.1 e exige um JSON `answer` + `citations`.
+- Recupera até 4 trechos. Em memória, a comparação é por palavra. No Supabase, a comparação é por vetor.
+- Com o provedor `local`, cita o melhor trecho sem chamar o chat. Serve para rodar e para os testes.
+- Com o perfil `openai`, o chat chama o `gpt-5-mini` pelo Spring AI 2.1 e exige um JSON `answer` + `citations`.
+- Com o perfil `supabase`, cada trecho vira um embedding `text-embedding-3-small` e o pgvector devolve os mais próximos.
 - Recusa resposta vazia, JSON ilegível, citação ausente ou citação de um id que não estava no contexto.
 - Guarda em memória as últimas chamadas em `GET /api/usage`. O processo reinicia e isso some.
-- Com o perfil `supabase`, documento e trecho ficam no Postgres do Supabase. A busca ainda é por palavras, lendo os trechos de lá.
 
 Sem esse perfil, a base é em memória. Reiniciar o processo esvazia os documentos.
 
 ## O que ainda não existe
 
-- pgvector e embedding. A busca deste corte é lexical de propósito: a trava de citação não depende do vetor.
-- Claude, Gemini e Ollama. A porta `ChatPort` é o lugar deles.
+- Gemini. A porta `ChatPort` é o lugar dele.
 - Foto e PDF escaneado. PDF sem texto selecionável é recusado.
 - Teto de custo persistido e tela.
 
@@ -46,7 +45,7 @@ curl -s -X POST http://localhost:8080/api/asks `
   -d "{\"question\":\"Qual e o prazo de pagamento do contrato?\"}"
 ```
 
-Uma pergunta sem palavra em comum com a base volta `NO_SOURCE` e o modelo não é chamado.
+No modo em memória, uma pergunta sem palavra em comum com a base volta `NO_SOURCE`. No Supabase, a busca é por significado: a pergunta pode não repetir as palavras do trecho.
 
 ## OpenAI
 
@@ -64,14 +63,17 @@ O `gpt-5-mini` não recebe `temperature`. O prompt versionado é `lastro-ask-v1`
 A URL é a conexão direta do projeto, na porta 5432. A senha fica fora do Git. O modelo está em `.env.example`.
 
 ```powershell
+$env:OPENAI_API_KEY = "cole-a-chave"
 $env:SUPABASE_DB_URL = "jdbc:postgresql://db.SEU_PROJETO.supabase.co:5432/postgres"
 $env:SUPABASE_DB_USER = "postgres"
 $env:SUPABASE_DB_PASSWORD = "a-senha"
-.\mvnw.cmd spring-boot:run -Dspring-boot.run.profiles=supabase
+.\mvnw.cmd spring-boot:run "-Dspring-boot.run.profiles=supabase"
 ```
 
-Na primeira subida o Flyway cria as tabelas `document` e `chunk`.
+Na primeira subida o Flyway cria as tabelas e a coluna `embedding`. Documento antigo, gravado antes disso, fica de fora da busca até ser enviado de novo.
+
+O chat local cita o trecho vencedor. Para o `gpt-5-mini` escrever a resposta, ligue os dois perfis: `supabase,openai`.
 
 ## Próximo corte
 
-Gravar o embedding com `text-embedding-3-small` no pgvector e buscar por vetor. A trava de citação fica.
+O Gemini entra na mesma porta de chat. A busca e a trava ficam.

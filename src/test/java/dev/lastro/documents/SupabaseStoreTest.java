@@ -1,11 +1,15 @@
 package dev.lastro.documents;
 
+import dev.lastro.ai.EmbeddingPort;
+import dev.lastro.ai.FixedEmbedding;
 import io.zonky.test.db.postgres.embedded.EmbeddedPostgres;
 import org.junit.jupiter.api.AfterAll;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.context.SpringBootTest;
+import org.springframework.boot.test.context.TestConfiguration;
 import org.springframework.boot.webmvc.test.autoconfigure.AutoConfigureMockMvc;
+import org.springframework.context.annotation.Bean;
 import org.springframework.http.MediaType;
 import org.springframework.jdbc.core.simple.JdbcClient;
 import org.springframework.test.context.DynamicPropertyRegistry;
@@ -15,7 +19,7 @@ import org.springframework.test.web.servlet.MockMvc;
 import java.io.IOException;
 import java.net.ServerSocket;
 
-import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
+import static org.assertj.core.api.Assertions.assertThat;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
@@ -31,6 +35,14 @@ class SupabaseStoreTest {
 
     @Autowired
     private JdbcClient jdbc;
+
+    @TestConfiguration
+    static class Embeddings {
+        @Bean
+        EmbeddingPort embeddingPort() {
+            return new FixedEmbedding();
+        }
+    }
 
     @AfterAll
     static void stop() throws IOException {
@@ -49,28 +61,28 @@ class SupabaseStoreTest {
     }
 
     @Test
-    void documentStaysInPostgresAndTheAskCitesIt() throws Exception {
-        mvc.perform(post("/api/documents/text")
-                        .contentType(MediaType.APPLICATION_JSON)
-                        .content("""
-                                {"title":"Contrato","text":"O prazo de pagamento do contrato e de trinta dias apos a entrega."}
-                                """))
-                .andExpect(status().isCreated())
-                .andExpect(jsonPath("$.chunkCount").value(1));
+    void nearestVectorWinsWhenTheWordsDoNotOverlap() throws Exception {
+        upload("Vencimento", "O vencimento ocorre em trinta dias apos a entrega.");
+        upload("Penalidade", "A penalidade contratual e discutida neste anexo.");
 
-        Long documents = jdbc.sql("select count(*) from document").query(Long.class).single();
-        org.assertj.core.api.Assertions.assertThat(documents).isEqualTo(1);
-
-        mvc.perform(get("/api/documents"))
-                .andExpect(status().isOk())
-                .andExpect(jsonPath("$[0].title").value("Contrato"));
+        Long embedded = jdbc.sql("select count(*) from chunk where embedding is not null").query(Long.class).single();
+        assertThat(embedded).isEqualTo(2L);
 
         mvc.perform(post("/api/asks")
                         .contentType(MediaType.APPLICATION_JSON)
-                        .content("{\"question\":\"Qual e o prazo de pagamento do contrato?\"}"))
+                        .content("{\"question\":\"qual o prazo combinado\"}"))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.status").value("ANSWERED"))
-                .andExpect(jsonPath("$.citations[0].documentTitle").value("Contrato"));
+                .andExpect(jsonPath("$.citations[0].documentTitle").value("Vencimento"));
+    }
+
+    private void upload(String title, String text) throws Exception {
+        String body = "{\"title\":\"" + title + "\",\"text\":\"" + text + "\"}";
+        mvc.perform(post("/api/documents/text")
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content(body))
+                .andExpect(status().isCreated())
+                .andExpect(jsonPath("$.chunkCount").value(1));
     }
 
     private static EmbeddedPostgres start() {
@@ -79,7 +91,9 @@ class SupabaseStoreTest {
             try (ServerSocket socket = new ServerSocket(0)) {
                 port = socket.getLocalPort();
             }
-            return EmbeddedPostgres.builder().setPort(port).start();
+            EmbeddedPostgres database = EmbeddedPostgres.builder().setPort(port).start();
+            PgvectorInstall.intoEmbeddedPostgres();
+            return database;
         } catch (IOException exception) {
             throw new IllegalStateException("Não consegui subir o Postgres de teste.", exception);
         }
