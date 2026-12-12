@@ -1,29 +1,17 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" role="img" aria-label="Grifo">
-  <rect width="64" height="64" fill="#ffffff"/>
-  <!-- silhueta na diagonal, como a referência: corpo preto, ponta fluorescente -->
-  <g stroke="#111111" stroke-width="3.2" stroke-linejoin="round" stroke-linecap="round">
-    <!-- corpo / barrel -->
-    <path
-      d="M40 8 L54 22 L34 42 L20 28 Z"
-      fill="#111111"
-    />
-    <!-- anel do fundo -->
-    <path
-      d="M44 12 L50 18"
-      fill="none"
-      stroke="#ffffff"
-      stroke-width="2.4"
-      opacity="0.4"
-    />
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" role="img" aria-label="Grifo" fill="none">
+  <g
+    stroke="#111111"
+    stroke-width="3.4"
+    stroke-linejoin="round"
+    stroke-linecap="round"
+  >
+    <!-- corpo -->
+    <path d="M42 8 L56 22 L36 42 L22 28 Z" />
+    <!-- anel -->
+    <path d="M46.5 12.5 L51.5 17.5" />
     <!-- pescoço -->
-    <path
-      d="M20 28 L34 42 L28 48 L14 34 Z"
-      fill="#111111"
-    />
-    <!-- ponta fluorescente (cinzel) -->
-    <path
-      d="M14 34 L28 48 L22 56 L6 40 Z"
-      fill="#F5E642"
-    />
+    <path d="M22 28 L36 42 L30 48 L16 34 Z" />
+    <!-- ponta (só contorno) -->
+    <path d="M16 34 L30 48 L24 56 L8 40 Z" />
   </g>
 </svg>
