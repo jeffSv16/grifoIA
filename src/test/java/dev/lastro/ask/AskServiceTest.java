@@ -35,7 +35,8 @@ class AskServiceTest {
         assertThat(outcome.promptVersion()).isEqualTo(AskPrompt.VERSION);
         assertThat(outcome.citations()).hasSize(1);
         assertThat(outcome.citations().getFirst().excerpt()).contains("trinta dias");
-        assertThat(outcome.answer()).contains("Contrato");
+        assertThat(outcome.answer()).containsIgnoringCase("trinta dias");
+        assertThat(outcome.answer()).doesNotContain("No documento");
     }
 
     @Test

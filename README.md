@@ -54,7 +54,7 @@ $env:OPENAI_API_KEY = "cole-a-chave"
 .\mvnw.cmd spring-boot:run -Dspring-boot.run.profiles=openai
 ```
 
-O `gpt-5-mini` não recebe `temperature`. O prompt versionado é `lastro-ask-v1`.
+O `gpt-5-mini` não recebe `temperature`. O prompt versionado é `lastro-ask-v2` e pede resposta curta e direta.
 
 ## Gemini
 
@@ -65,7 +65,7 @@ $env:GOOGLE_API_KEY = "cole-a-chave"
 .\mvnw.cmd spring-boot:run -Dspring-boot.run.profiles=gemini
 ```
 
-O modelo é o `gemini-2.5-flash`. O prompt continua `lastro-ask-v1`.
+O modelo é o `gemini-2.5-flash`. O prompt continua `lastro-ask-v2`.
 
 Com documentos no Supabase e resposta pelo Gemini: `supabase,gemini`.
 

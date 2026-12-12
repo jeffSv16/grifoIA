@@ -41,7 +41,7 @@ public final class LexicalRanker {
         return shared;
     }
 
-    static Set<String> tokens(String text) {
+    public static Set<String> tokens(String text) {
         Set<String> found = new HashSet<>();
         var matcher = TOKEN.matcher(text.toLowerCase(Locale.ROOT));
         while (matcher.find()) {
