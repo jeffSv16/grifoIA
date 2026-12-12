@@ -107,4 +107,23 @@ O contador soma `prompt_tokens + completion_tokens` das chamadas do mês UTC. No
 
 ## Tela
 
-Com a API no ar, abre `http://localhost:8080/`. A mesa sobe documento (texto ou arquivo), pergunta e mostra o uso do mês.
+Frontend React + shadcn em `web/`. O build cai em `src/main/resources/static`.
+
+```powershell
+cd web
+npm install
+npm run build
+cd ..
+.\mvnw.cmd spring-boot:run
+```
+
+Com a API no ar, abre `http://localhost:8080/`. A home apresenta o Grifo; **Abrir a mesa** entra na navegação Documento → Pergunta → Uso.
+
+No desenvolvimento da UI:
+
+```powershell
+cd web
+npm run dev
+```
+
+O Vite sobe em outra porta e encaminha `/api` para `http://localhost:8080`.

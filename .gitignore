@@ -8,3 +8,5 @@ target/
 *.log
 .env
 data/
+web/node_modules/
+web/dist/

@@ -1,70 +1,13 @@
-<!DOCTYPE html>
+<!doctype html>
 <html lang="pt-BR">
-<head>
-  <meta charset="UTF-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1" />
-  <title>Grifo</title>
-  <link rel="preconnect" href="https://fonts.googleapis.com" />
-  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
-  <link href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,500;9..144,700&family=Manrope:wght@400;500;600&display=swap" rel="stylesheet" />
-  <link rel="stylesheet" href="/styles.css" />
-</head>
-<body>
-  <div class="atmosphere" aria-hidden="true"></div>
-
-  <header class="hero">
-    <p class="brand">Grifo</p>
-    <h1 class="headline">Mesa de documentos.</h1>
-    <p class="lede">Sobe o texto, pergunta o que importa. A resposta só sai com citação no trecho.</p>
-    <a class="cta" href="#mesa">Abrir a mesa</a>
-  </header>
-
-  <main id="mesa" class="desk">
-    <section class="panel" aria-labelledby="upload-title">
-      <h2 id="upload-title">Documento</h2>
-      <p class="hint">Texto, PDF, foto ou PDF escaneado.</p>
-
-      <form id="text-form" class="stack">
-        <label>
-          Título
-          <input id="title" name="title" maxlength="180" required placeholder="Contrato" />
-        </label>
-        <label>
-          Texto
-          <textarea id="text" name="text" rows="6" required placeholder="Cole o trecho aqui."></textarea>
-        </label>
-        <button type="submit">Guardar texto</button>
-      </form>
-
-      <form id="file-form" class="stack file-row">
-        <label class="file-label">
-          Arquivo
-          <input id="file" name="file" type="file" accept=".pdf,.txt,.md,image/*" required />
-        </label>
-        <button type="submit">Enviar arquivo</button>
-      </form>
-      <p id="upload-status" class="status" role="status"></p>
-    </section>
-
-    <section class="panel" aria-labelledby="ask-title">
-      <h2 id="ask-title">Pergunta</h2>
-      <p class="hint">A API recusa citação inventada.</p>
-      <form id="ask-form" class="stack">
-        <label>
-          O que você quer saber?
-          <textarea id="question" name="question" rows="3" required maxlength="4000" placeholder="Qual é o prazo de pagamento?"></textarea>
-        </label>
-        <button type="submit">Perguntar</button>
-      </form>
-      <article id="answer" class="answer" hidden></article>
-    </section>
-
-    <section class="panel slim" aria-labelledby="usage-title">
-      <h2 id="usage-title">Uso</h2>
-      <p id="usage" class="usage">Carregando…</p>
-    </section>
-  </main>
-
-  <script src="/app.js"></script>
-</body>
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Grifo</title>
+    <script type="module" crossorigin src="/assets/index-B4HRoX4-.js"></script>
+    <link rel="stylesheet" crossorigin href="/assets/index-8m1cRhUP.css">
+  </head>
+  <body>
+    <div id="root"></div>
+  </body>
 </html>

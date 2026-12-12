@@ -26,10 +26,10 @@ class DeskPageTest {
     }
 
     @Test
-    void deskPageNamesGrifo() throws Exception {
+    void deskPageBootsTheReactShell() throws Exception {
         mvc.perform(get("/index.html"))
                 .andExpect(status().isOk())
                 .andExpect(content().string(org.hamcrest.Matchers.containsString("Grifo")))
-                .andExpect(content().string(org.hamcrest.Matchers.containsString("Mesa de documentos")));
+                .andExpect(content().string(org.hamcrest.Matchers.containsString("root")));
     }
 }
