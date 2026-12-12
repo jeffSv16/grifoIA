@@ -38,5 +38,31 @@ class ExcerptChatTest {
         assertThat(answer).containsIgnoringCase("trinta dias");
         assertThat(answer).doesNotContain("É o documento");
     }
+
+    @Test
+    void doesNotTreatSpecificOQueQuestionsAsOverview() {
+        assertThat(ExcerptChat.overviewQuestion("Ele é formado no que?")).isFalse();
+        assertThat(ExcerptChat.overviewQuestion("Do que se trata?")).isTrue();
+    }
+
+    @Test
+    void answersGraduationFromTheCurriculum() {
+        Chunk chunk = new Chunk(
+                "c1",
+                "d1",
+                "curriculo-jeferson",
+                """
+                        Jeferson Vasselai Desenvolvedor Full Stack.
+                        Formação: Bacharelado em Ciência da Computação pela UNIVALI.
+                        Experiência em Java e C#.
+                        """,
+                0
+        );
+
+        String answer = ExcerptChat.compose("Ele é formado no que?", chunk);
+
+        assertThat(answer).containsIgnoringCase("Ciência da Computação");
+        assertThat(answer).doesNotStartWith("É um currículo");
+    }
 }
 
