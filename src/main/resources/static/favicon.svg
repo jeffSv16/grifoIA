@@ -1,34 +1,29 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" role="img" aria-label="Grifo">
   <rect width="64" height="64" fill="#ffffff"/>
-  <!-- corpo fluorescente (maior) -->
-  <path
-    d="M20 22 L22 58 L42 58 L44 22 Z"
-    fill="#F5E642"
-    stroke="#1a1a1a"
-    stroke-width="2.5"
-    stroke-linejoin="round"
-  />
-  <!-- ponta fluorescente (menor) -->
-  <path
-    d="M20 22 L24 6 L40 9 L44 22 Z"
-    fill="#F5E642"
-    stroke="#1a1a1a"
-    stroke-width="3"
-    stroke-linejoin="round"
-  />
-  <!-- divisão ponta / corpo -->
-  <path
-    d="M20.5 22 L43.5 22"
-    fill="none"
-    stroke="#1a1a1a"
-    stroke-width="2.5"
-    stroke-linecap="round"
-  />
-  <path
-    d="M25.5 10 L38.2 12.5"
-    fill="none"
-    stroke="#1a1a1a"
-    stroke-width="2"
-    stroke-linecap="round"
-  />
+  <!-- silhueta na diagonal, como a referência: corpo preto, ponta fluorescente -->
+  <g stroke="#111111" stroke-width="3.2" stroke-linejoin="round" stroke-linecap="round">
+    <!-- corpo / barrel -->
+    <path
+      d="M40 8 L54 22 L34 42 L20 28 Z"
+      fill="#111111"
+    />
+    <!-- anel do fundo -->
+    <path
+      d="M44 12 L50 18"
+      fill="none"
+      stroke="#ffffff"
+      stroke-width="2.4"
+      opacity="0.4"
+    />
+    <!-- pescoço -->
+    <path
+      d="M20 28 L34 42 L28 48 L14 34 Z"
+      fill="#111111"
+    />
+    <!-- ponta fluorescente (cinzel) -->
+    <path
+      d="M14 34 L28 48 L22 56 L6 40 Z"
+      fill="#F5E642"
+    />
+  </g>
 </svg>
