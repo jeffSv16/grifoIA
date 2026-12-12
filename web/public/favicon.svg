@@ -1,9 +1,9 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" role="img" aria-label="Grifo">
   <rect width="64" height="64" fill="#ffffff"/>
-  <!-- pedaço do corpo -->
+  <!-- pedaço do corpo fluorescente -->
   <path
     d="M22 34 L24 56 L40 56 L42 34 Z"
-    fill="#1a1a1a"
+    fill="#F5E642"
     stroke="#1a1a1a"
     stroke-width="2.5"
     stroke-linejoin="round"
@@ -15,6 +15,14 @@
     stroke="#1a1a1a"
     stroke-width="3"
     stroke-linejoin="round"
+  />
+  <!-- divisão ponta / corpo -->
+  <path
+    d="M20.5 34 L43.5 34"
+    fill="none"
+    stroke="#1a1a1a"
+    stroke-width="2.5"
+    stroke-linecap="round"
   />
   <path
     d="M25.5 15 L38.5 18.2"

@@ -13,7 +13,7 @@ export function BrandMark({ className }: BrandMarkProps) {
     >
       <path
         d="M22 34 L24 56 L40 56 L42 34 Z"
-        fill="currentColor"
+        fill="#F5E642"
         stroke="currentColor"
         strokeWidth="2.5"
         strokeLinejoin="round"
@@ -24,6 +24,12 @@ export function BrandMark({ className }: BrandMarkProps) {
         stroke="currentColor"
         strokeWidth="3"
         strokeLinejoin="round"
+      />
+      <path
+        d="M20.5 34 L43.5 34"
+        stroke="currentColor"
+        strokeWidth="2.5"
+        strokeLinecap="round"
       />
       <path
         d="M25.5 15 L38.5 18.2"
