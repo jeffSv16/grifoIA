@@ -20,9 +20,6 @@ O modelo escreve. O Java decide se a resposta pode sair.
 
 Sem o perfil `supabase`, a base de documentos é em memória. Reiniciar o processo esvazia os documentos, mas o arquivo de uso permanece.
 
-## O que ainda não existe
-
-- Tela.
 
 ## Como rodar
 
@@ -108,6 +105,6 @@ lastro.cost.token-ceiling=200000
 
 O contador soma `prompt_tokens + completion_tokens` das chamadas do mês UTC. No modo local os tokens vêm nulos e não consomem o teto.
 
-## Próximo corte
+## Tela
 
-Tela.
+Com a API no ar, abre `http://localhost:8080/`. A mesa sobe documento (texto ou arquivo), pergunta e mostra o uso do mês.
