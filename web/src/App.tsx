@@ -1,6 +1,7 @@
 import { useEffect, useState } from "react";
 
 import { AskPanel } from "@/components/AskPanel";
+import { BrandMark } from "@/components/BrandMark";
 import { DocumentPanel } from "@/components/DocumentPanel";
 import { HistoryPanel } from "@/components/HistoryPanel";
 import { UsagePanel } from "@/components/UsagePanel";
@@ -25,9 +26,12 @@ export default function App() {
     <div className="min-h-screen bg-background text-foreground">
       <header className="border-b border-border">
         <div className="mx-auto flex w-full max-w-6xl items-center justify-between gap-4 px-4 py-4 sm:px-6">
-          <div>
-            <h1 className="text-xl font-bold tracking-tight sm:text-2xl">Grifo</h1>
-            <p className="text-sm text-muted-foreground">Mesa de documentos</p>
+          <div className="flex items-center gap-3">
+            <BrandMark className="h-9 w-9 shrink-0 text-foreground sm:h-10 sm:w-10" />
+            <div>
+              <h1 className="text-xl font-bold tracking-tight sm:text-2xl">Grifo</h1>
+              <p className="text-sm text-muted-foreground">Mesa de documentos</p>
+            </div>
           </div>
           {provider ? <Badge variant="outline">{provider}</Badge> : null}
         </div>
