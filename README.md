@@ -11,6 +11,7 @@ O modelo escreve. O Java decide se a resposta pode sair.
 - Recupera até 4 trechos. Em memória, a comparação é por palavra. No Supabase, a comparação é por vetor.
 - Com o provedor `local`, cita o melhor trecho sem chamar o chat. Serve para rodar e para os testes.
 - Com o perfil `openai`, o chat chama o `gpt-5-mini` pelo Spring AI 2.1 e exige um JSON `answer` + `citations`.
+- Com o perfil `gemini`, o chat chama o `gemini-2.5-flash` pela mesma porta `ChatPort` e o mesmo JSON.
 - Com o perfil `supabase`, cada trecho vira um embedding `text-embedding-3-small` e o pgvector devolve os mais próximos.
 - Recusa resposta vazia, JSON ilegível, citação ausente ou citação de um id que não estava no contexto.
 - Guarda em memória as últimas chamadas em `GET /api/usage`. O processo reinicia e isso some.
@@ -19,7 +20,6 @@ Sem esse perfil, a base é em memória. Reiniciar o processo esvazia os document
 
 ## O que ainda não existe
 
-- Gemini. A porta `ChatPort` é o lugar dele.
 - Foto e PDF escaneado. PDF sem texto selecionável é recusado.
 - Teto de custo persistido e tela.
 
@@ -58,6 +58,19 @@ $env:OPENAI_API_KEY = "cole-a-chave"
 
 O `gpt-5-mini` não recebe `temperature`. O prompt versionado é `lastro-ask-v1`.
 
+## Gemini
+
+A chave fica fora do Git. A busca e a trava de citação são as mesmas.
+
+```powershell
+$env:GOOGLE_API_KEY = "cole-a-chave"
+.\mvnw.cmd spring-boot:run -Dspring-boot.run.profiles=gemini
+```
+
+O modelo é o `gemini-2.5-flash`. O prompt continua `lastro-ask-v1`.
+
+Com documentos no Supabase e resposta pelo Gemini: `supabase,gemini`.
+
 ## Supabase
 
 A URL é a conexão direta do projeto, na porta 5432. A senha fica fora do Git. O modelo está em `.env.example`.
@@ -72,8 +85,8 @@ $env:SUPABASE_DB_PASSWORD = "a-senha"
 
 Na primeira subida o Flyway cria as tabelas e a coluna `embedding`. Documento antigo, gravado antes disso, fica de fora da busca até ser enviado de novo.
 
-O chat local cita o trecho vencedor. Para o `gpt-5-mini` escrever a resposta, ligue os dois perfis: `supabase,openai`.
+O chat local cita o trecho vencedor. Para o `gpt-5-mini` escrever a resposta, ligue os dois perfis: `supabase,openai`. Para o Gemini: `supabase,gemini`.
 
 ## Próximo corte
 
-O Gemini entra na mesma porta de chat. A busca e a trava ficam.
+Foto e PDF escaneado. Depois, teto de custo e tela.

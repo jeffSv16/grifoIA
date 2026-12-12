@@ -23,6 +23,12 @@ public class AiConfig {
     }
 
     @Bean
+    @ConditionalOnProperty(prefix = "lastro.ai", name = "provider", havingValue = "gemini")
+    ChatPort geminiChat(ChatClient.Builder builder, JsonMapper mapper) {
+        return new GeminiChat(builder, mapper);
+    }
+
+    @Bean
     @ConditionalOnProperty(prefix = "lastro.ai", name = "embedding", havingValue = "openai")
     EmbeddingPort openAiEmbedding(EmbeddingModel model) {
         return new OpenAiEmbedding(model);
