@@ -29,13 +29,13 @@ export function UsagePanel({ refreshKey }: UsagePanelProps) {
   }, [refreshKey]);
 
   return (
-    <Card className="rounded-none border border-border shadow-none sm:rounded-lg">
+    <Card className="min-w-0 overflow-hidden rounded-none border border-border shadow-none sm:rounded-lg">
       <CardHeader className="pb-3">
-        <CardTitle className="text-lg font-semibold">Uso</CardTitle>
+        <CardTitle className="text-base font-semibold sm:text-lg">Uso</CardTitle>
         <CardDescription>Tokens do mês e teto configurado.</CardDescription>
       </CardHeader>
-      <CardContent className="space-y-4">
-        {error ? <p className="text-sm text-foreground">{error}</p> : null}
+      <CardContent className="min-w-0 space-y-4">
+        {error ? <p className="break-words text-sm text-foreground">{error}</p> : null}
         {report ? (
           <div className="grid grid-cols-1 gap-3 sm:grid-cols-3">
             <Stat label="Usados" value={String(report.usedTokens)} />
@@ -58,9 +58,9 @@ export function UsagePanel({ refreshKey }: UsagePanelProps) {
 
 function Stat({ label, value }: { label: string; value: string }) {
   return (
-    <div className="border border-border bg-secondary px-4 py-3">
+    <div className="min-w-0 border border-border bg-secondary px-3 py-3 sm:px-4">
       <p className="text-xs font-medium tracking-wide text-muted-foreground uppercase">{label}</p>
-      <p className="mt-1 text-2xl font-semibold tracking-tight">{value}</p>
+      <p className="mt-1 truncate text-xl font-semibold tracking-tight sm:text-2xl">{value}</p>
     </div>
   );
 }

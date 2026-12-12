@@ -104,41 +104,45 @@ export function DocumentPanel({ onSaved, refreshKey }: DocumentPanelProps) {
   }
 
   return (
-    <Card className="h-full rounded-none border border-border shadow-none sm:rounded-lg">
+    <Card className="h-full min-w-0 overflow-hidden rounded-none border border-border shadow-none sm:rounded-lg">
       <CardHeader>
-        <CardTitle className="text-lg font-semibold">Documento</CardTitle>
+        <CardTitle className="text-base font-semibold sm:text-lg">Documento</CardTitle>
         <CardDescription>Texto, PDF, foto ou PDF escaneado.</CardDescription>
       </CardHeader>
-      <CardContent className="space-y-4">
+      <CardContent className="min-w-0 space-y-4">
         <Tabs defaultValue="arquivo">
-          <TabsList className="w-full sm:w-auto">
-            <TabsTrigger value="arquivo" className="flex-1 sm:flex-none">
+          <TabsList className="grid w-full grid-cols-2 sm:inline-flex sm:w-auto">
+            <TabsTrigger value="arquivo" className="px-3 sm:px-4">
               Arquivo
             </TabsTrigger>
-            <TabsTrigger value="texto" className="flex-1 sm:flex-none">
+            <TabsTrigger value="texto" className="px-3 sm:px-4">
               Texto
             </TabsTrigger>
           </TabsList>
 
           <TabsContent value="arquivo" className="mt-4">
             <form className="space-y-4" onSubmit={handleFile}>
-              <div className="space-y-2">
+              <div className="min-w-0 space-y-2">
                 <Label htmlFor="file">Arquivo</Label>
                 <Input
                   ref={fileInputRef}
                   id="file"
                   type="file"
                   accept=".pdf,.txt,.md,image/*"
+                  className="max-w-full text-sm file:mr-2 file:max-w-[50%] file:truncate"
                   onChange={(e) => setFile(e.target.files?.[0] ?? null)}
                 />
                 {file ? (
-                  <div className="flex flex-wrap items-center gap-2 text-sm">
-                    <span className="font-medium">{file.name}</span>
+                  <div className="flex min-w-0 flex-col gap-2 sm:flex-row sm:items-center">
+                    <span className="min-w-0 flex-1 truncate text-sm font-medium" title={file.name}>
+                      {file.name}
+                    </span>
                     <Button
                       type="button"
                       variant="outline"
                       size="sm"
                       disabled={busy}
+                      className="w-full shrink-0 sm:w-auto"
                       onClick={clearSelectedFile}
                     >
                       Remover seleção
@@ -175,7 +179,7 @@ export function DocumentPanel({ onSaved, refreshKey }: DocumentPanelProps) {
                   onChange={(e) => setText(e.target.value)}
                   required
                   placeholder="Cole o trecho aqui."
-                  className="min-h-36"
+                  className="min-h-28 sm:min-h-36"
                 />
               </div>
               <Button type="submit" disabled={busy} className="w-full sm:w-auto">
@@ -186,7 +190,7 @@ export function DocumentPanel({ onSaved, refreshKey }: DocumentPanelProps) {
         </Tabs>
 
         {status ? (
-          <p className={error ? "text-sm text-foreground" : "text-sm text-muted-foreground"}>
+          <p className={`break-words text-sm ${error ? "text-foreground" : "text-muted-foreground"}`}>
             {status}
           </p>
         ) : null}
@@ -200,18 +204,25 @@ export function DocumentPanel({ onSaved, refreshKey }: DocumentPanelProps) {
               {[...documents].reverse().map((doc) => (
                 <li
                   key={doc.id}
-                  className="flex flex-wrap items-center justify-between gap-2 border-b border-border pb-3 text-sm last:border-b-0 last:pb-0"
+                  className="flex min-w-0 flex-col gap-2 border-b border-border pb-3 text-sm last:border-b-0 last:pb-0 sm:flex-row sm:items-center sm:justify-between"
                 >
-                  <div className="flex min-w-0 flex-wrap items-center gap-2">
-                    <span className="font-medium">{doc.title}</span>
-                    <Badge variant="outline">{doc.sourceName}</Badge>
-                    <span className="text-muted-foreground">{doc.chunkCount} trechos</span>
+                  <div className="flex min-w-0 flex-1 flex-col gap-1 sm:flex-row sm:flex-wrap sm:items-center sm:gap-2">
+                    <span className="truncate font-medium" title={doc.title}>
+                      {doc.title}
+                    </span>
+                    <div className="flex min-w-0 flex-wrap items-center gap-2">
+                      <Badge variant="outline" className="max-w-full truncate">
+                        {doc.sourceName}
+                      </Badge>
+                      <span className="shrink-0 text-muted-foreground">{doc.chunkCount} trechos</span>
+                    </div>
                   </div>
                   <Button
                     type="button"
                     variant="outline"
                     size="sm"
                     disabled={busy}
+                    className="w-full shrink-0 sm:w-auto"
                     onClick={() => handleDelete(doc.id, doc.title)}
                   >
                     Deletar

@@ -34,12 +34,12 @@ export function AskPanel({ onAsked }: AskPanelProps) {
   }
 
   return (
-    <Card className="h-full rounded-none border border-border shadow-none sm:rounded-lg">
+    <Card className="h-full min-w-0 overflow-hidden rounded-none border border-border shadow-none sm:rounded-lg">
       <CardHeader>
-        <CardTitle className="text-lg font-semibold">Pergunta</CardTitle>
+        <CardTitle className="text-base font-semibold sm:text-lg">Pergunta</CardTitle>
         <CardDescription>A resposta só sai com citação no trecho.</CardDescription>
       </CardHeader>
-      <CardContent className="space-y-4">
+      <CardContent className="min-w-0 space-y-4">
         <form className="space-y-4" onSubmit={handleAsk}>
           <div className="space-y-2">
             <Label htmlFor="question">O que você quer saber?</Label>
@@ -50,7 +50,7 @@ export function AskPanel({ onAsked }: AskPanelProps) {
               required
               maxLength={4000}
               placeholder="Qual é o prazo de pagamento?"
-              className="min-h-36"
+              className="min-h-28 sm:min-h-36"
             />
           </div>
           <Button type="submit" disabled={busy} className="w-full sm:w-auto">
@@ -58,10 +58,10 @@ export function AskPanel({ onAsked }: AskPanelProps) {
           </Button>
         </form>
 
-        {error ? <p className="text-sm text-foreground">{error}</p> : null}
+        {error ? <p className="break-words text-sm text-foreground">{error}</p> : null}
 
         {outcome ? (
-          <div className="space-y-3 border-t border-border pt-4">
+          <div className="min-w-0 space-y-3 border-t border-border pt-4">
             <div className="flex flex-wrap items-center gap-2">
               <h3 className="text-base font-semibold">
                 {outcome.status === "ANSWERED" ? "Resposta" : outcome.status}
@@ -71,18 +71,23 @@ export function AskPanel({ onAsked }: AskPanelProps) {
 
             {outcome.status === "ANSWERED" ? (
               <>
-                <p className="whitespace-pre-wrap text-sm leading-relaxed">{outcome.answer}</p>
+                <p className="break-words whitespace-pre-wrap text-sm leading-relaxed">{outcome.answer}</p>
                 <ul className="space-y-3">
                   {(outcome.citations || []).map((item) => (
-                    <li key={item.chunkId} className="border-t border-border pt-3 text-sm text-muted-foreground">
-                      <strong className="mb-1 block font-semibold text-foreground">{item.documentTitle}</strong>
+                    <li
+                      key={item.chunkId}
+                      className="break-words border-t border-border pt-3 text-sm text-muted-foreground"
+                    >
+                      <strong className="mb-1 block font-semibold text-foreground">
+                        {item.documentTitle}
+                      </strong>
                       {item.excerpt}
                     </li>
                   ))}
                 </ul>
               </>
             ) : (
-              <p className="text-sm text-muted-foreground">
+              <p className="break-words text-sm text-muted-foreground">
                 {outcome.message || outcome.reason || "Sem detalhes."}
               </p>
             )}

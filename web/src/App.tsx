@@ -23,27 +23,31 @@ export default function App() {
   }
 
   return (
-    <div className="min-h-screen bg-background text-foreground">
-      <header className="border-b border-border">
-        <div className="mx-auto flex w-full max-w-6xl items-center justify-between gap-4 px-4 py-4 sm:px-6">
-          <div className="flex items-center gap-3">
-            <BrandMark className="h-9 w-9 shrink-0 text-foreground sm:h-10 sm:w-10" />
-            <div>
-              <h1 className="text-xl font-bold tracking-tight sm:text-2xl">Grifo</h1>
-              <p className="text-sm text-muted-foreground">Mesa de documentos</p>
+    <div className="min-h-dvh bg-background text-foreground">
+      <header className="sticky top-0 z-10 border-b border-border bg-background/95 backdrop-blur-sm">
+        <div className="mx-auto flex w-full max-w-6xl items-center justify-between gap-3 px-3 py-3 sm:gap-4 sm:px-6 sm:py-4">
+          <div className="flex min-w-0 items-center gap-2.5 sm:gap-3">
+            <BrandMark className="h-8 w-8 shrink-0 sm:h-10 sm:w-10" />
+            <div className="min-w-0">
+              <h1 className="truncate text-lg font-bold tracking-tight sm:text-2xl">Grifo</h1>
+              <p className="truncate text-xs text-muted-foreground sm:text-sm">Mesa de documentos</p>
             </div>
           </div>
-          {provider ? <Badge variant="outline">{provider}</Badge> : null}
+          {provider ? (
+            <Badge variant="outline" className="shrink-0 max-w-[40%] truncate">
+              {provider}
+            </Badge>
+          ) : null}
         </div>
       </header>
 
-      <main className="mx-auto grid w-full max-w-6xl gap-4 px-4 py-4 sm:px-6 sm:py-6 lg:grid-cols-2 lg:gap-6">
+      <main className="mx-auto grid w-full max-w-6xl grid-cols-1 gap-3 px-3 py-3 sm:gap-4 sm:px-6 sm:py-6 md:grid-cols-2 md:gap-6">
         <DocumentPanel onSaved={bumpUsage} refreshKey={usageKey} />
         <AskPanel onAsked={bumpUsage} />
-        <div className="lg:col-span-2">
+        <div className="md:col-span-2">
           <HistoryPanel refreshKey={usageKey} />
         </div>
-        <div className="lg:col-span-2">
+        <div className="md:col-span-2">
           <UsagePanel refreshKey={usageKey} />
         </div>
       </main>

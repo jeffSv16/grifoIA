@@ -30,29 +30,36 @@ export function HistoryPanel({ refreshKey }: HistoryPanelProps) {
   }, [refreshKey]);
 
   return (
-    <Card className="rounded-none border border-border shadow-none sm:rounded-lg">
+    <Card className="min-w-0 overflow-hidden rounded-none border border-border shadow-none sm:rounded-lg">
       <CardHeader className="pb-3">
-        <CardTitle className="text-lg font-semibold">Histórico</CardTitle>
+        <CardTitle className="text-base font-semibold sm:text-lg">Histórico</CardTitle>
         <CardDescription>Perguntas feitas nesta mesa, na ordem mais recente.</CardDescription>
       </CardHeader>
-      <CardContent className="space-y-4">
-        {error ? <p className="text-sm text-foreground">{error}</p> : null}
+      <CardContent className="min-w-0 space-y-4">
+        {error ? <p className="break-words text-sm text-foreground">{error}</p> : null}
         {entries.length === 0 && !error ? (
           <p className="text-sm text-muted-foreground">Nenhuma pergunta ainda.</p>
         ) : null}
         <ul className="space-y-4">
           {entries.map((entry, index) => (
-            <li key={`${entry.at}-${index}`} className="border-t border-border pt-4 first:border-t-0 first:pt-0">
+            <li
+              key={`${entry.at}-${index}`}
+              className="min-w-0 border-t border-border pt-4 first:border-t-0 first:pt-0"
+            >
               <div className="mb-2 flex flex-wrap items-center gap-2">
                 <Badge variant="outline">{entry.status}</Badge>
                 {entry.provider ? <Badge variant="outline">{entry.provider}</Badge> : null}
                 <span className="text-xs text-muted-foreground">{formatWhen(entry.at)}</span>
               </div>
-              <p className="text-sm font-medium">{entry.question}</p>
+              <p className="break-words text-sm font-medium">{entry.question}</p>
               {entry.status === "ANSWERED" && entry.answer ? (
-                <p className="mt-2 whitespace-pre-wrap text-sm text-muted-foreground">{entry.answer}</p>
+                <p className="mt-2 break-words whitespace-pre-wrap text-sm text-muted-foreground">
+                  {entry.answer}
+                </p>
               ) : entry.message || entry.reason ? (
-                <p className="mt-2 text-sm text-muted-foreground">{entry.message || entry.reason}</p>
+                <p className="mt-2 break-words text-sm text-muted-foreground">
+                  {entry.message || entry.reason}
+                </p>
               ) : null}
             </li>
           ))}
