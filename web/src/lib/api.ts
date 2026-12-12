@@ -82,3 +82,9 @@ export async function fetchHealth() {
   if (!response.ok) throw new Error(await readError(response));
   return (await response.json()) as { status: string; provider: string; promptVersion: string };
 }
+
+export async function fetchDocuments() {
+  const response = await fetch("/api/documents");
+  if (!response.ok) throw new Error(await readError(response));
+  return (await response.json()) as StoredDocument[];
+}

@@ -89,8 +89,20 @@ public class InMemoryLibrary implements Library {
             return List.of();
         }
         synchronized (lock) {
-            int from = Math.max(0, allChunks.size() - limit);
-            return List.copyOf(allChunks.subList(from, allChunks.size()));
+            List<StoredDocument> newestFirst = documents.values().stream()
+                    .sorted((left, right) -> right.createdAt().compareTo(left.createdAt()))
+                    .toList();
+            List<Chunk> selected = new ArrayList<>();
+            for (StoredDocument document : newestFirst) {
+                List<Chunk> chunks = chunksByDocument.getOrDefault(document.id(), List.of());
+                for (Chunk chunk : chunks) {
+                    selected.add(chunk);
+                    if (selected.size() >= limit) {
+                        return List.copyOf(selected);
+                    }
+                }
+            }
+            return List.copyOf(selected);
         }
     }
 }
