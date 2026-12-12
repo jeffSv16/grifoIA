@@ -70,13 +70,15 @@ public final class DocumentOverview {
         }
 
         // "Jeferson Vasselai Desenvolvedor Full Stack"
+        String headLine = head.split("[.!?;\\n]", 2)[0].trim();
         Matcher role = Pattern.compile(
-                "^(?<name>[A-Za-zÀ-ÿ' ]+?)\\s+(?<role>Desenvolvedor.+|Engenheiro.+|Analista.+|Designer.+|Full Stack.*)$",
+                "^(?<name>[A-Za-zÀ-ÿ']+(?:\\s+[A-Za-zÀ-ÿ']+){0,4})\\s+(?<role>(?:Desenvolvedor|Engenheiro|Analista|Designer|Full Stack)[^|•]*)$",
                 Pattern.CASE_INSENSITIVE
-        ).matcher(head);
+        ).matcher(headLine);
         if (role.find()) {
             return tidy(role.group("name")) + ", " + decapitalize(tidy(role.group("role")));
         }
+        head = headLine;
 
         if (parts.length > 1 && looksLikeName(head)) {
             return tidy(head) + ", " + decapitalize(tidy(parts[1]));
