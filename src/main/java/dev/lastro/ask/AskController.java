@@ -26,7 +26,10 @@ public class AskController {
     @PostMapping("/api/asks")
     public ResponseEntity<AskOutcome> ask(@Valid @RequestBody AskRequest request) {
         AskOutcome outcome = askService.ask(request.question());
-        int status = outcome.status() == AskStatus.REJECTED ? 422 : 200;
+        int status = switch (outcome.status()) {
+            case REJECTED, COST_CEILING -> 422;
+            default -> 200;
+        };
         return ResponseEntity.status(status).body(outcome);
     }
 

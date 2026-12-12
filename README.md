@@ -15,13 +15,14 @@ O modelo escreve. O Java decide se a resposta pode sair.
 - Com o perfil `gemini`, o chat chama o `gemini-2.5-flash` pela mesma porta `ChatPort` e o mesmo JSON.
 - Com o perfil `supabase`, cada trecho vira um embedding `text-embedding-3-small` e o pgvector devolve os mais próximos.
 - Recusa resposta vazia, JSON ilegível, citação ausente ou citação de um id que não estava no contexto.
-- Guarda em memória as últimas chamadas em `GET /api/usage`. O processo reinicia e isso some.
+- Persiste o uso em `data/usage.jsonl` (ou na tabela `usage_entry` no Supabase). `GET /api/usage` devolve teto, tokens do mês e as últimas chamadas.
+- Com `lastro.cost.token-ceiling` > 0, a pergunta é bloqueada com `COST_CEILING` quando o mês estoura o teto.
 
-Sem esse perfil, a base é em memória. Reiniciar o processo esvazia os documentos.
+Sem o perfil `supabase`, a base de documentos é em memória. Reiniciar o processo esvazia os documentos, mas o arquivo de uso permanece.
 
 ## O que ainda não existe
 
-- Teto de custo persistido e tela.
+- Tela.
 
 ## Como rodar
 
@@ -97,6 +98,16 @@ sudo apt-get install -y tesseract-ocr tesseract-ocr-por tesseract-ocr-eng
 
 A pasta padrão é `/usr/share/tesseract-ocr/5/tessdata`. Dá pra apontar outra em `lastro.ocr.datapath`.
 
+## Teto de custo
+
+Por padrão o teto está desligado (`lastro.cost.token-ceiling=0`). Para limitar o mês:
+
+```properties
+lastro.cost.token-ceiling=200000
+```
+
+O contador soma `prompt_tokens + completion_tokens` das chamadas do mês UTC. No modo local os tokens vêm nulos e não consomem o teto.
+
 ## Próximo corte
 
-Teto de custo persistido e tela.
+Tela.

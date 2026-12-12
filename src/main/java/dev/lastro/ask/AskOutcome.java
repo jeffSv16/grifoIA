@@ -35,12 +35,25 @@ public record AskOutcome(
         return new AskOutcome(AskStatus.REJECTED, null, null, provider, AskPrompt.VERSION, reason, message(reason));
     }
 
+    public static AskOutcome costCeiling(long usedTokens, long tokenCeiling) {
+        return new AskOutcome(
+                AskStatus.COST_CEILING,
+                null,
+                null,
+                null,
+                AskPrompt.VERSION,
+                "COST_CEILING",
+                "O teto de " + tokenCeiling + " tokens do mês já foi atingido (" + usedTokens + " usados)."
+        );
+    }
+
     private static String message(String reason) {
         return switch (reason) {
             case "MISSING_CITATION" -> "A resposta veio sem citação e foi recusada.";
             case "CITATION_NOT_IN_CONTEXT" -> "A resposta citou um trecho que não estava no contexto e foi recusada.";
             case "EMPTY_ANSWER" -> "A resposta veio vazia e foi recusada.";
             case "UNREADABLE" -> "A resposta do modelo não veio no JSON esperado e foi recusada.";
+            case "COST_CEILING" -> "O teto de tokens do mês já foi atingido.";
             default -> "A resposta foi recusada.";
         };
     }

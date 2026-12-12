@@ -9,9 +9,12 @@ import dev.lastro.documents.InMemoryLibrary;
 import dev.lastro.documents.LexicalRanker;
 import dev.lastro.documents.Library;
 import dev.lastro.documents.TextChunker;
+import dev.lastro.usage.MemoryUsageStore;
+import dev.lastro.usage.UsageEntry;
 import dev.lastro.usage.UsageLog;
 import org.junit.jupiter.api.Test;
 
+import java.time.Instant;
 import java.util.List;
 
 import static org.assertj.core.api.Assertions.assertThat;
@@ -109,8 +112,22 @@ class AskServiceTest {
                 .isInstanceOf(IllegalArgumentException.class);
     }
 
+    @Test
+    void blocksWhenTheMonthlyTokenCeilingWasHit() {
+        Library library = library();
+        library.add("Contrato", "texto", "O prazo de pagamento do contrato é de trinta dias após a entrega.");
+        MemoryUsageStore store = new MemoryUsageStore();
+        store.add(new UsageEntry(Instant.now(), AskStatus.ANSWERED, "openai", AskPrompt.VERSION, 1, 80, 20));
+        AskService service = new AskService(library, new ExcerptChat(), new UsageLog(store, 100), 4);
+
+        AskOutcome outcome = service.ask("Qual é o prazo de pagamento?");
+
+        assertThat(outcome.status()).isEqualTo(AskStatus.COST_CEILING);
+        assertThat(outcome.reason()).isEqualTo("COST_CEILING");
+    }
+
     private static AskService service(Library library, ChatPort chat) {
-        return new AskService(library, chat, new UsageLog(), 4);
+        return new AskService(library, chat, new UsageLog(new MemoryUsageStore(), 0), 4);
     }
 
     private static Library library() {

@@ -41,6 +41,12 @@ public class AskService {
             throw new IllegalArgumentException("A pergunta está vazia.");
         }
 
+        if (usageLog.overCeiling()) {
+            AskOutcome blocked = AskOutcome.costCeiling(usageLog.usedTokensThisMonth(), usageLog.tokenCeiling());
+            record(AskStatus.COST_CEILING, null, 0, null, null);
+            return blocked;
+        }
+
         List<Chunk> context = library.search(cleaned, limit);
         if (context.isEmpty()) {
             record(AskStatus.NO_SOURCE, null, 0, null, null);
