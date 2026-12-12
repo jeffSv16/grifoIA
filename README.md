@@ -43,7 +43,7 @@ curl -s -X POST http://localhost:8080/api/asks `
   -d "{\"question\":\"Qual e o prazo de pagamento do contrato?\"}"
 ```
 
-No modo em memória, uma pergunta sem palavra em comum com a base volta `NO_SOURCE`. No Supabase, a busca é por significado: a pergunta pode não repetir as palavras do trecho.
+Se a busca não achar trecho, o sistema usa os documentos mais recentes como contexto e ainda tenta responder. `NO_SOURCE` só aparece quando não há documento na base. No Supabase, a busca é por significado.
 
 ## OpenAI
 

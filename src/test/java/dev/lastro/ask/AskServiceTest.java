@@ -40,9 +40,7 @@ class AskServiceTest {
     }
 
     @Test
-    void refusesWhenNothingInTheLibraryMatches() {
-        Library library = library();
-        library.add("Contrato", "texto", "O prazo de pagamento do contrato é de trinta dias após a entrega.");
+    void refusesWhenTheLibraryIsEmpty() {
         ChatPort chat = new ChatPort() {
             @Override
             public String name() {
@@ -55,10 +53,23 @@ class AskServiceTest {
             }
         };
 
-        AskOutcome outcome = service(library, chat).ask("qual a capital da frança");
+        AskOutcome outcome = service(library(), chat).ask("qual a capital da frança");
 
         assertThat(outcome.status()).isEqualTo(AskStatus.NO_SOURCE);
         assertThat(outcome.citations()).isNull();
+    }
+
+    @Test
+    void answersWhatTheDocumentIsUsingFallbackChunks() {
+        Library library = library();
+        library.add("Contrato", "texto", "O prazo de pagamento do contrato é de trinta dias após a entrega.");
+        AskService service = service(library, new ExcerptChat());
+
+        AskOutcome outcome = service.ask("O pdf é o que?");
+
+        assertThat(outcome.status()).isEqualTo(AskStatus.ANSWERED);
+        assertThat(outcome.answer()).contains("Contrato");
+        assertThat(outcome.citations()).isNotEmpty();
     }
 
     @Test

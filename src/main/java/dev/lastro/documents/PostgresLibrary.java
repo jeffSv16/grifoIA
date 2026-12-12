@@ -115,6 +115,23 @@ public class PostgresLibrary implements Library {
                 .list();
     }
 
+    @Override
+    public List<Chunk> recentChunks(int limit) {
+        if (limit < 1) {
+            return List.of();
+        }
+        return jdbc.sql("""
+                        select c.id, c.document_id, d.title, c.text, c.position
+                        from chunk c
+                        join document d on d.id = c.document_id
+                        order by d.created_at desc, c.position
+                        limit :limit
+                        """)
+                .param("limit", limit)
+                .query(PostgresLibrary::chunk)
+                .list();
+    }
+
     private StoredDocument insert(String title, String sourceName, PreparedDocument prepared, List<float[]> vectors) {
         UUID documentId = UUID.randomUUID();
         Instant createdAt = Instant.now();

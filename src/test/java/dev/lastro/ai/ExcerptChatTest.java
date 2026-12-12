@@ -1,5 +1,6 @@
 package dev.lastro.ai;
 
+import dev.lastro.documents.Chunk;
 import org.junit.jupiter.api.Test;
 
 import static org.assertj.core.api.Assertions.assertThat;
@@ -19,5 +20,21 @@ class ExcerptChatTest {
         assertThat(answer).containsIgnoringCase("trinta dias");
         assertThat(answer).doesNotContain("almoxarifado");
         assertThat(answer).doesNotContain("No documento");
+    }
+
+    @Test
+    void answersWhatTheDocumentIsAbout() {
+        Chunk chunk = new Chunk(
+                "c1",
+                "d1",
+                "Contrato",
+                "O prazo de pagamento do contrato é de trinta dias após a entrega.",
+                0
+        );
+
+        String answer = ExcerptChat.compose("O pdf é o que?", chunk);
+
+        assertThat(answer).contains("Contrato");
+        assertThat(answer).containsIgnoringCase("trinta dias");
     }
 }

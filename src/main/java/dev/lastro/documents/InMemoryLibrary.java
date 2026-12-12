@@ -82,4 +82,15 @@ public class InMemoryLibrary implements Library {
         }
         return ranker.rank(question, snapshot, limit);
     }
+
+    @Override
+    public List<Chunk> recentChunks(int limit) {
+        if (limit < 1) {
+            return List.of();
+        }
+        synchronized (lock) {
+            int from = Math.max(0, allChunks.size() - limit);
+            return List.copyOf(allChunks.subList(from, allChunks.size()));
+        }
+    }
 }

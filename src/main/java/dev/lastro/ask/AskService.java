@@ -49,6 +49,9 @@ public class AskService {
 
         List<Chunk> context = library.search(cleaned, limit);
         if (context.isEmpty()) {
+            context = library.recentChunks(limit);
+        }
+        if (context.isEmpty()) {
             record(AskStatus.NO_SOURCE, null, 0, null, null);
             return AskOutcome.noSource();
         }
