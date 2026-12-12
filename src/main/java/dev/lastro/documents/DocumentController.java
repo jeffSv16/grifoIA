@@ -96,8 +96,12 @@ public class DocumentController {
             if (lower.endsWith(".txt") || lower.endsWith(".md") || contentType.startsWith("text/")) {
                 return new String(bytes, StandardCharsets.UTF_8);
             }
+        } catch (BadUpload exception) {
+            throw exception;
         } catch (IOException exception) {
             throw new BadUpload("Não consegui ler esse arquivo.");
+        } catch (RuntimeException exception) {
+            throw new BadUpload("Não consegui processar esse arquivo.");
         }
         throw new BadUpload("Envie um PDF, uma imagem ou um arquivo de texto.");
     }

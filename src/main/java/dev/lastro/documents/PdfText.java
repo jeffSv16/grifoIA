@@ -15,6 +15,8 @@ import java.util.List;
 public final class PdfText {
 
     private static final int MIN_SELECTABLE = 40;
+    private static final int MAX_OCR_PAGES = 20;
+    private static final int OCR_DPI = 200;
 
     private PdfText() {
     }
@@ -29,8 +31,12 @@ public final class PdfText {
                 return selectable;
             }
             return ocrPages(document, ocr);
+        } catch (BadUpload exception) {
+            throw exception;
         } catch (IOException exception) {
             throw new BadUpload("Não consegui ler esse PDF.");
+        } catch (RuntimeException exception) {
+            throw new BadUpload("Não consegui processar esse PDF.");
         }
     }
 
@@ -40,8 +46,9 @@ public final class PdfText {
         }
         PDFRenderer renderer = new PDFRenderer(document);
         List<String> pages = new ArrayList<>();
-        for (int page = 0; page < document.getNumberOfPages(); page++) {
-            BufferedImage image = renderer.renderImageWithDPI(page, 300, ImageType.RGB);
+        int limit = Math.min(document.getNumberOfPages(), MAX_OCR_PAGES);
+        for (int page = 0; page < limit; page++) {
+            BufferedImage image = renderer.renderImageWithDPI(page, OCR_DPI, ImageType.RGB);
             pages.add(ocr.read(image));
         }
         String text = String.join("\n\n", pages).trim();

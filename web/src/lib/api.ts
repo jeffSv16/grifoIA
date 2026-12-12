@@ -40,8 +40,16 @@ async function readError(response: Response) {
   }
 }
 
+async function request(input: RequestInfo, init?: RequestInit) {
+  try {
+    return await fetch(input, init);
+  } catch {
+    throw new Error("Não consegui falar com o servidor. Confira se o Grifo está rodando na porta 8080.");
+  }
+}
+
 export async function saveText(title: string, text: string) {
-  const response = await fetch("/api/documents/text", {
+  const response = await request("/api/documents/text", {
     method: "POST",
     headers: { "Content-Type": "application/json" },
     body: JSON.stringify({ title, text }),
@@ -53,18 +61,23 @@ export async function saveText(title: string, text: string) {
 export async function saveFile(file: File) {
   const body = new FormData();
   body.append("file", file);
-  const response = await fetch("/api/documents/file", { method: "POST", body });
+  const response = await request("/api/documents/file", { method: "POST", body });
   if (!response.ok) throw new Error(await readError(response));
   return (await response.json()) as StoredDocument;
 }
 
 export async function askQuestion(question: string) {
-  const response = await fetch("/api/asks", {
+  const response = await request("/api/asks", {
     method: "POST",
     headers: { "Content-Type": "application/json" },
     body: JSON.stringify({ question }),
   });
-  const body = (await response.json()) as AskOutcome & { message?: string; error?: string };
+  let body: AskOutcome & { message?: string; error?: string };
+  try {
+    body = (await response.json()) as AskOutcome & { message?: string; error?: string };
+  } catch {
+    throw new Error("O servidor não respondeu. Tente enviar o arquivo de novo.");
+  }
   if (!response.ok && !body.status) {
     throw new Error(body.message || body.error || response.statusText);
   }
@@ -72,25 +85,25 @@ export async function askQuestion(question: string) {
 }
 
 export async function fetchUsage() {
-  const response = await fetch("/api/usage");
+  const response = await request("/api/usage");
   if (!response.ok) throw new Error(await readError(response));
   return (await response.json()) as UsageReport;
 }
 
 export async function fetchHealth() {
-  const response = await fetch("/api/health");
+  const response = await request("/api/health");
   if (!response.ok) throw new Error(await readError(response));
   return (await response.json()) as { status: string; provider: string; promptVersion: string };
 }
 
 export async function fetchDocuments() {
-  const response = await fetch("/api/documents");
+  const response = await request("/api/documents");
   if (!response.ok) throw new Error(await readError(response));
   return (await response.json()) as StoredDocument[];
 }
 
 export async function deleteDocument(id: string) {
-  const response = await fetch(`/api/documents/${id}`, { method: "DELETE" });
+  const response = await request(`/api/documents/${id}`, { method: "DELETE" });
   if (!response.ok) throw new Error(await readError(response));
 }
 
@@ -105,7 +118,7 @@ export type AskHistoryEntry = {
 };
 
 export async function fetchAskHistory() {
-  const response = await fetch("/api/asks/history");
+  const response = await request("/api/asks/history");
   if (!response.ok) throw new Error(await readError(response));
   return (await response.json()) as AskHistoryEntry[];
 }

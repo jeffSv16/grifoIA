@@ -34,7 +34,13 @@ public class OcrReader {
                 throw new BadUpload("Não achei texto legível nessa imagem.");
             }
             return text.trim();
-        } catch (TesseractException exception) {
+        } catch (BadUpload exception) {
+            throw exception;
+        } catch (TesseractException | UnsatisfiedLinkError | NoClassDefFoundError exception) {
+            throw new BadUpload(
+                    "Não consegui usar o OCR. Confira se o Tesseract está instalado (por+eng)."
+            );
+        } catch (RuntimeException exception) {
             throw new BadUpload("Não consegui ler o texto dessa imagem.");
         }
     }
