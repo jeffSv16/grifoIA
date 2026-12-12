@@ -27,9 +27,11 @@ public class DocumentController {
     static final int MAX_TEXT = 200_000;
 
     private final Library library;
+    private final OcrReader ocr;
 
-    public DocumentController(Library library) {
+    public DocumentController(Library library, OcrReader ocr) {
         this.library = library;
+        this.ocr = ocr;
     }
 
     @PostMapping(path = "/text", consumes = MediaType.APPLICATION_JSON_VALUE)
@@ -71,13 +73,16 @@ public class DocumentController {
         }
     }
 
-    private static String read(MultipartFile file, String filename) {
+    private String read(MultipartFile file, String filename) {
         String lower = filename.toLowerCase(Locale.ROOT);
         String contentType = file.getContentType() == null ? "" : file.getContentType().toLowerCase(Locale.ROOT);
         try {
             byte[] bytes = file.getBytes();
             if (lower.endsWith(".pdf") || contentType.contains("pdf")) {
-                return PdfText.extract(bytes);
+                return PdfText.extract(bytes, ocr);
+            }
+            if (isImage(lower, contentType)) {
+                return ImageText.extract(bytes, ocr);
             }
             if (lower.endsWith(".txt") || lower.endsWith(".md") || contentType.startsWith("text/")) {
                 return new String(bytes, StandardCharsets.UTF_8);
@@ -85,7 +90,21 @@ public class DocumentController {
         } catch (IOException exception) {
             throw new BadUpload("Não consegui ler esse arquivo.");
         }
-        throw new BadUpload("Envie um PDF ou um arquivo de texto.");
+        throw new BadUpload("Envie um PDF, uma imagem ou um arquivo de texto.");
+    }
+
+    private static boolean isImage(String filename, String contentType) {
+        return lowerEnds(filename, ".png", ".jpg", ".jpeg", ".webp", ".gif", ".tif", ".tiff", ".bmp")
+                || contentType.startsWith("image/");
+    }
+
+    private static boolean lowerEnds(String value, String... suffixes) {
+        for (String suffix : suffixes) {
+            if (value.endsWith(suffix)) {
+                return true;
+            }
+        }
+        return false;
     }
 
     private static String titleOf(String filename) {

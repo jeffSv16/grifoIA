@@ -6,7 +6,8 @@ O modelo escreve. O Java decide se a resposta pode sair.
 
 ## O que esta versão faz
 
-- Recebe texto (`POST /api/documents/text`) ou PDF/txt/md (`POST /api/documents/file`).
+- Recebe texto (`POST /api/documents/text`) ou PDF/txt/md/imagem (`POST /api/documents/file`).
+- PDF com texto selecionável usa o PDFBox. PDF escaneado e foto passam pelo OCR (Tesseract, `por+eng`).
 - Quebra o texto em trechos de até 800 caracteres.
 - Recupera até 4 trechos. Em memória, a comparação é por palavra. No Supabase, a comparação é por vetor.
 - Com o provedor `local`, cita o melhor trecho sem chamar o chat. Serve para rodar e para os testes.
@@ -20,7 +21,6 @@ Sem esse perfil, a base é em memória. Reiniciar o processo esvazia os document
 
 ## O que ainda não existe
 
-- Foto e PDF escaneado. PDF sem texto selecionável é recusado.
 - Teto de custo persistido e tela.
 
 ## Como rodar
@@ -87,6 +87,16 @@ Na primeira subida o Flyway cria as tabelas e a coluna `embedding`. Documento an
 
 O chat local cita o trecho vencedor. Para o `gpt-5-mini` escrever a resposta, ligue os dois perfis: `supabase,openai`. Para o Gemini: `supabase,gemini`.
 
+## OCR
+
+Requisito no host: `tesseract-ocr` com os pacotes `por` e `eng`. No Ubuntu:
+
+```powershell
+sudo apt-get install -y tesseract-ocr tesseract-ocr-por tesseract-ocr-eng
+```
+
+A pasta padrão é `/usr/share/tesseract-ocr/5/tessdata`. Dá pra apontar outra em `lastro.ocr.datapath`.
+
 ## Próximo corte
 
-Foto e PDF escaneado. Depois, teto de custo e tela.
+Teto de custo persistido e tela.
