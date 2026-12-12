@@ -11,8 +11,11 @@ import dev.lastro.usage.UsageLog;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.stereotype.Service;
 
+import dev.lastro.documents.StoredDocument;
+
 import java.time.Instant;
 import java.util.ArrayList;
+import java.util.Comparator;
 import java.util.LinkedHashSet;
 import java.util.List;
 import java.util.Map;
@@ -85,6 +88,46 @@ public class AskService {
         List<CitationView> citations = views(reply.draft(), context);
         AskOutcome answered = AskOutcome.answered(reply.draft().answer().trim(), citations, chat.name());
         record(cleaned, answered, citations.size(), reply.promptTokens(), reply.completionTokens());
+        return answered;
+    }
+
+    /** Devolve o texto completo do documento mais recente, separado da pergunta normal. */
+    public AskOutcome transcript() {
+        if (usageLog.overCeiling()) {
+            AskOutcome blocked = AskOutcome.costCeiling(usageLog.usedTokensThisMonth(), usageLog.tokenCeiling());
+            record("Transcrever tudo", blocked, 0, null, null);
+            return blocked;
+        }
+
+        StoredDocument newest = library.list().stream()
+                .max(Comparator.comparing(StoredDocument::createdAt))
+                .orElse(null);
+        if (newest == null) {
+            AskOutcome empty = AskOutcome.noSource();
+            record("Transcrever tudo", empty, 0, null, null);
+            return empty;
+        }
+
+        List<Chunk> chunks = library.chunksOf(newest.id());
+        if (chunks.isEmpty()) {
+            AskOutcome empty = AskOutcome.noSource();
+            record("Transcrever tudo", empty, 0, null, null);
+            return empty;
+        }
+
+        String text = chunks.stream()
+                .sorted(Comparator.comparingInt(Chunk::position))
+                .map(Chunk::text)
+                .collect(Collectors.joining("\n\n"))
+                .trim();
+        List<CitationView> citations = List.of(new CitationView(
+                chunks.getFirst().id(),
+                newest.id(),
+                newest.title(),
+                TextSnippet.excerpt(text, 280)
+        ));
+        AskOutcome answered = AskOutcome.answered(text, citations, "transcript");
+        record("Transcrever tudo", answered, citations.size(), null, null);
         return answered;
     }
 

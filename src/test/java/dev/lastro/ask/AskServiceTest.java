@@ -68,8 +68,29 @@ class AskServiceTest {
         AskOutcome outcome = service.ask("O pdf é o que?");
 
         assertThat(outcome.status()).isEqualTo(AskStatus.ANSWERED);
-        assertThat(outcome.answer()).contains("Contrato");
+        assertThat(outcome.answer()).startsWith("É um contrato");
+        assertThat(outcome.answer()).doesNotContain("É o documento");
         assertThat(outcome.citations()).isNotEmpty();
+    }
+
+    @Test
+    void transcriptsTheNewestDocumentSeparately() {
+        Library library = library();
+        library.add("Antigo", "texto", "Texto velho.");
+        library.add(
+                "curriculo-jeferson",
+                "pdf",
+                "Jeferson Vasselai Desenvolvedor Full Stack. Experiencia em Java e C#."
+        );
+        AskService service = service(library, new ExcerptChat());
+
+        AskOutcome outcome = service.transcript();
+
+        assertThat(outcome.status()).isEqualTo(AskStatus.ANSWERED);
+        assertThat(outcome.provider()).isEqualTo("transcript");
+        assertThat(outcome.answer()).contains("Jeferson Vasselai");
+        assertThat(outcome.answer()).contains("Experiencia em Java");
+        assertThat(outcome.answer()).doesNotContain("Texto velho");
     }
 
     @Test

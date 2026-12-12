@@ -72,6 +72,15 @@ export async function askQuestion(question: string) {
     headers: { "Content-Type": "application/json" },
     body: JSON.stringify({ question }),
   });
+  return readAskOutcome(response);
+}
+
+export async function transcriptDocument() {
+  const response = await request("/api/asks/transcript", { method: "POST" });
+  return readAskOutcome(response);
+}
+
+async function readAskOutcome(response: Response) {
   let body: AskOutcome & { message?: string; error?: string };
   try {
     body = (await response.json()) as AskOutcome & { message?: string; error?: string };

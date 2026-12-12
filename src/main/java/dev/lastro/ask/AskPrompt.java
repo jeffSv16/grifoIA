@@ -13,7 +13,7 @@ public final class AskPrompt {
             Use somente os trechos recebidos. Não invente fatos.
             A resposta deve caber em 1 ou 2 frases curtas e responder exatamente o que foi perguntado.
             Não cole o trecho inteiro. Não comece com "Segundo o texto".
-            Se perguntarem o que é o PDF/documento/arquivo, diga o que ele é com base no título e no conteúdo, em 1 ou 2 frases.
+            Se perguntarem o que é o PDF/documento/arquivo, diga em linguagem natural o que ele é (ex.: "É um currículo de Fulano, desenvolvedor…"), sem citar o nome do arquivo.
             Se a pergunta pede um prazo, valor, nome ou data, diga só esse dado, com o mínimo de contexto.
             Devolva um único objeto JSON com as chaves "answer" e "citations".
             "answer" é a resposta em português.

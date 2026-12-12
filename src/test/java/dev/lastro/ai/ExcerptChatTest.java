@@ -34,7 +34,9 @@ class ExcerptChatTest {
 
         String answer = ExcerptChat.compose("O pdf é o que?", chunk);
 
-        assertThat(answer).contains("Contrato");
+        assertThat(answer).startsWith("É um contrato");
         assertThat(answer).containsIgnoringCase("trinta dias");
+        assertThat(answer).doesNotContain("É o documento");
     }
 }
+

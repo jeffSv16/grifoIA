@@ -5,7 +5,7 @@ import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Label } from "@/components/ui/label";
 import { Textarea } from "@/components/ui/textarea";
-import { askQuestion, type AskOutcome } from "@/lib/api";
+import { askQuestion, transcriptDocument, type AskOutcome } from "@/lib/api";
 
 type AskPanelProps = {
   onAsked: () => void;
@@ -16,6 +16,7 @@ export function AskPanel({ onAsked, mobile = false }: AskPanelProps) {
   const [question, setQuestion] = useState("");
   const [busy, setBusy] = useState(false);
   const [outcome, setOutcome] = useState<AskOutcome | null>(null);
+  const [mode, setMode] = useState<"ask" | "transcript">("ask");
   const [error, setError] = useState<string | null>(null);
 
   async function handleAsk(event: FormEvent) {
@@ -23,12 +24,29 @@ export function AskPanel({ onAsked, mobile = false }: AskPanelProps) {
     setBusy(true);
     setError(null);
     setOutcome(null);
+    setMode("ask");
     try {
       const result = await askQuestion(question.trim());
       setOutcome(result);
       onAsked();
     } catch (err) {
       setError(err instanceof Error ? err.message : "Falha ao perguntar.");
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  async function handleTranscript() {
+    setBusy(true);
+    setError(null);
+    setOutcome(null);
+    setMode("transcript");
+    try {
+      const result = await transcriptDocument();
+      setOutcome(result);
+      onAsked();
+    } catch (err) {
+      setError(err instanceof Error ? err.message : "Falha ao transcrever.");
     } finally {
       setBusy(false);
     }
@@ -62,7 +80,7 @@ export function AskPanel({ onAsked, mobile = false }: AskPanelProps) {
               onChange={(e) => setQuestion(e.target.value)}
               required
               maxLength={4000}
-              placeholder="Qual é o prazo de pagamento?"
+              placeholder="Do que se trata?"
               className="min-h-28 sm:min-h-36"
             />
           </div>
@@ -71,33 +89,63 @@ export function AskPanel({ onAsked, mobile = false }: AskPanelProps) {
           </Button>
         </form>
 
+        <div className="space-y-2 border-t border-border pt-4">
+          <p className="text-sm font-semibold">Transcrição</p>
+          <p className="text-sm text-muted-foreground">
+            Separado da pergunta: devolve o texto completo do documento mais recente.
+          </p>
+          <Button
+            type="button"
+            variant="outline"
+            disabled={busy}
+            className={mobile ? "w-full" : "w-full sm:w-auto"}
+            onClick={handleTranscript}
+          >
+            Transcrever tudo
+          </Button>
+        </div>
+
         {error ? <p className="break-words text-sm text-foreground">{error}</p> : null}
 
         {outcome ? (
           <div className="min-w-0 space-y-3 border-t border-border pt-4">
             <div className="flex flex-wrap items-center gap-2">
               <h3 className="text-base font-semibold">
-                {outcome.status === "ANSWERED" ? "Resposta" : outcome.status}
+                {outcome.status === "ANSWERED"
+                  ? mode === "transcript"
+                    ? "Transcrição"
+                    : "Resposta"
+                  : outcome.status}
               </h3>
               {outcome.provider ? <Badge variant="outline">{outcome.provider}</Badge> : null}
             </div>
 
             {outcome.status === "ANSWERED" ? (
               <>
-                <p className="break-words whitespace-pre-wrap text-sm leading-relaxed">{outcome.answer}</p>
-                <ul className="space-y-3">
-                  {(outcome.citations || []).map((item) => (
-                    <li
-                      key={item.chunkId}
-                      className="break-words border-t border-border pt-3 text-sm text-muted-foreground"
-                    >
-                      <strong className="mb-1 block font-semibold text-foreground">
-                        {item.documentTitle}
-                      </strong>
-                      {item.excerpt}
-                    </li>
-                  ))}
-                </ul>
+                <p
+                  className={
+                    mode === "transcript"
+                      ? "max-h-80 overflow-y-auto break-words whitespace-pre-wrap rounded-md border border-border bg-secondary/40 p-3 text-sm leading-relaxed"
+                      : "break-words whitespace-pre-wrap text-sm leading-relaxed"
+                  }
+                >
+                  {outcome.answer}
+                </p>
+                {mode === "ask" ? (
+                  <ul className="space-y-3">
+                    {(outcome.citations || []).map((item) => (
+                      <li
+                        key={item.chunkId}
+                        className="break-words border-t border-border pt-3 text-sm text-muted-foreground"
+                      >
+                        <strong className="mb-1 block font-semibold text-foreground">
+                          {item.documentTitle}
+                        </strong>
+                        {item.excerpt}
+                      </li>
+                    ))}
+                  </ul>
+                ) : null}
               </>
             ) : (
               <p className="break-words text-sm text-muted-foreground">

@@ -3,7 +3,6 @@ package dev.lastro.ai;
 import dev.lastro.ask.DraftAnswer;
 import dev.lastro.documents.Chunk;
 import dev.lastro.documents.LexicalRanker;
-import dev.lastro.documents.TextSnippet;
 
 import java.util.Arrays;
 import java.util.Comparator;
@@ -33,11 +32,7 @@ public final class ExcerptChat implements ChatPort {
 
     static String compose(String question, Chunk chunk) {
         if (overviewQuestion(question)) {
-            String opening = firstSentence(chunk.text());
-            if (opening.isBlank()) {
-                return "É o documento \"" + chunk.documentTitle() + "\".";
-            }
-            return "É o documento \"" + chunk.documentTitle() + "\": " + opening;
+            return DocumentOverview.describe(chunk);
         }
         return bestSentence(question, chunk.text());
     }
@@ -76,14 +71,6 @@ public final class ExcerptChat implements ChatPort {
                 || q.contains("documento")
                 || q.contains("arquivo")
                 || q.contains("pdf");
-    }
-
-    private static String firstSentence(String text) {
-        List<String> sentences = sentences(text);
-        if (sentences.isEmpty()) {
-            return TextSnippet.excerpt(text == null ? "" : text, 160);
-        }
-        return clean(sentences.getFirst());
     }
 
     private static List<String> sentences(String text) {
