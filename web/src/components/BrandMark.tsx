@@ -12,16 +12,23 @@ export function BrandMark({ className }: BrandMarkProps) {
       aria-hidden="true"
     >
       <path
-        d="M17 54 L21 16 L43 22 L47 54 Z"
-        fill="#F5E642"
+        d="M22 34 L24 56 L40 56 L42 34 Z"
+        fill="currentColor"
         stroke="currentColor"
-        strokeWidth="3.5"
+        strokeWidth="2.5"
         strokeLinejoin="round"
       />
       <path
-        d="M22.5 21 L41.5 26"
+        d="M20 34 L24 10 L40 14 L44 34 Z"
+        fill="#F5E642"
         stroke="currentColor"
-        strokeWidth="2.5"
+        strokeWidth="3"
+        strokeLinejoin="round"
+      />
+      <path
+        d="M25.5 15 L38.5 18.2"
+        stroke="currentColor"
+        strokeWidth="2.2"
         strokeLinecap="round"
       />
     </svg>
