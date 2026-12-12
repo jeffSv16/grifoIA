@@ -4,17 +4,15 @@ import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
-import { Separator } from "@/components/ui/separator";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { Textarea } from "@/components/ui/textarea";
 import { saveFile, saveText } from "@/lib/api";
 
 type DocumentPanelProps = {
   onSaved: () => void;
-  onContinue: () => void;
 };
 
-export function DocumentPanel({ onSaved, onContinue }: DocumentPanelProps) {
+export function DocumentPanel({ onSaved }: DocumentPanelProps) {
   const [title, setTitle] = useState("");
   const [text, setText] = useState("");
   const [file, setFile] = useState<File | null>(null);
@@ -65,19 +63,23 @@ export function DocumentPanel({ onSaved, onContinue }: DocumentPanelProps) {
   }
 
   return (
-    <Card>
+    <Card className="h-full rounded-none border border-border shadow-none sm:rounded-lg">
       <CardHeader>
-        <CardTitle>Documento</CardTitle>
-        <CardDescription>Texto puro, PDF, foto ou PDF escaneado.</CardDescription>
+        <CardTitle className="text-lg font-semibold">Documento</CardTitle>
+        <CardDescription>Texto, PDF, foto ou PDF escaneado.</CardDescription>
       </CardHeader>
-      <CardContent className="space-y-5">
+      <CardContent className="space-y-4">
         <Tabs defaultValue="texto">
-          <TabsList>
-            <TabsTrigger value="texto">Texto</TabsTrigger>
-            <TabsTrigger value="arquivo">Arquivo</TabsTrigger>
+          <TabsList className="w-full sm:w-auto">
+            <TabsTrigger value="texto" className="flex-1 sm:flex-none">
+              Texto
+            </TabsTrigger>
+            <TabsTrigger value="arquivo" className="flex-1 sm:flex-none">
+              Arquivo
+            </TabsTrigger>
           </TabsList>
 
-          <TabsContent value="texto">
+          <TabsContent value="texto" className="mt-4">
             <form className="space-y-4" onSubmit={handleText}>
               <div className="space-y-2">
                 <Label htmlFor="title">Título</Label>
@@ -98,15 +100,16 @@ export function DocumentPanel({ onSaved, onContinue }: DocumentPanelProps) {
                   onChange={(e) => setText(e.target.value)}
                   required
                   placeholder="Cole o trecho aqui."
+                  className="min-h-36"
                 />
               </div>
-              <Button type="submit" disabled={busy}>
+              <Button type="submit" disabled={busy} className="w-full sm:w-auto">
                 Guardar texto
               </Button>
             </form>
           </TabsContent>
 
-          <TabsContent value="arquivo">
+          <TabsContent value="arquivo" className="mt-4">
             <form className="space-y-4" onSubmit={handleFile}>
               <div className="space-y-2">
                 <Label htmlFor="file">Arquivo</Label>
@@ -118,7 +121,7 @@ export function DocumentPanel({ onSaved, onContinue }: DocumentPanelProps) {
                   required
                 />
               </div>
-              <Button type="submit" disabled={busy}>
+              <Button type="submit" disabled={busy} className="w-full sm:w-auto">
                 Enviar arquivo
               </Button>
             </form>
@@ -126,16 +129,10 @@ export function DocumentPanel({ onSaved, onContinue }: DocumentPanelProps) {
         </Tabs>
 
         {status ? (
-          <p className={error ? "text-sm text-[#8a3b16]" : "text-sm text-primary"}>{status}</p>
+          <p className={error ? "text-sm text-foreground" : "text-sm text-muted-foreground"}>
+            {status}
+          </p>
         ) : null}
-
-        <Separator />
-
-        <div className="flex justify-end">
-          <Button variant="secondary" onClick={onContinue}>
-            Ir para pergunta
-          </Button>
-        </div>
       </CardContent>
     </Card>
   );

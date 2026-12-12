@@ -117,7 +117,7 @@ cd ..
 .\mvnw.cmd spring-boot:run
 ```
 
-Com a API no ar, abre `http://localhost:8080/`. A home apresenta o Grifo; **Abrir a mesa** entra na navegação Documento → Pergunta → Uso.
+Com a API no ar, abre `http://localhost:8080/`. Documento, pergunta e uso ficam na mesma tela.
 
 No desenvolvimento da UI:
 

@@ -29,34 +29,25 @@ export function UsagePanel({ refreshKey }: UsagePanelProps) {
   }, [refreshKey]);
 
   return (
-    <Card>
-      <CardHeader>
-        <CardTitle>Uso</CardTitle>
+    <Card className="rounded-none border border-border shadow-none sm:rounded-lg">
+      <CardHeader className="pb-3">
+        <CardTitle className="text-lg font-semibold">Uso</CardTitle>
         <CardDescription>Tokens do mês e teto configurado.</CardDescription>
       </CardHeader>
       <CardContent className="space-y-4">
-        {error ? <p className="text-sm text-[#8a3b16]">{error}</p> : null}
+        {error ? <p className="text-sm text-foreground">{error}</p> : null}
         {report ? (
-          <>
-            <div className="grid gap-3 sm:grid-cols-3">
-              <Stat label="Usados" value={String(report.usedTokens)} />
-              <Stat
-                label="Teto"
-                value={report.tokenCeiling > 0 ? String(report.tokenCeiling) : "desligado"}
-              />
-              <Stat
-                label="Restantes"
-                value={
-                  report.remainingTokens == null ? "—" : String(report.remainingTokens)
-                }
-              />
-            </div>
-            <p className="text-sm text-muted-foreground">
-              {report.tokenCeiling > 0
-                ? `${report.usedTokens} / ${report.tokenCeiling} tokens no mês`
-                : `${report.usedTokens} tokens no mês (teto desligado)`}
-            </p>
-          </>
+          <div className="grid grid-cols-1 gap-3 sm:grid-cols-3">
+            <Stat label="Usados" value={String(report.usedTokens)} />
+            <Stat
+              label="Teto"
+              value={report.tokenCeiling > 0 ? String(report.tokenCeiling) : "desligado"}
+            />
+            <Stat
+              label="Restantes"
+              value={report.remainingTokens == null ? "—" : String(report.remainingTokens)}
+            />
+          </div>
         ) : !error ? (
           <p className="text-sm text-muted-foreground">Carregando…</p>
         ) : null}
@@ -67,9 +58,9 @@ export function UsagePanel({ refreshKey }: UsagePanelProps) {
 
 function Stat({ label, value }: { label: string; value: string }) {
   return (
-    <div className="rounded-lg bg-muted/60 px-4 py-3">
+    <div className="border border-border bg-secondary px-4 py-3">
       <p className="text-xs font-medium tracking-wide text-muted-foreground uppercase">{label}</p>
-      <p className="font-display mt-1 text-2xl font-medium">{value}</p>
+      <p className="mt-1 text-2xl font-semibold tracking-tight">{value}</p>
     </div>
   );
 }
