@@ -6,9 +6,10 @@ import { fetchAskHistory, type AskHistoryEntry } from "@/lib/api";
 
 type HistoryPanelProps = {
   refreshKey: number;
+  mobile?: boolean;
 };
 
-export function HistoryPanel({ refreshKey }: HistoryPanelProps) {
+export function HistoryPanel({ refreshKey, mobile = false }: HistoryPanelProps) {
   const [entries, setEntries] = useState<AskHistoryEntry[]>([]);
   const [error, setError] = useState<string | null>(null);
 
@@ -30,10 +31,20 @@ export function HistoryPanel({ refreshKey }: HistoryPanelProps) {
   }, [refreshKey]);
 
   return (
-    <Card className="min-w-0 overflow-hidden rounded-none border border-border shadow-none sm:rounded-lg">
+    <Card
+      className={
+        mobile
+          ? "min-w-0 overflow-hidden rounded-xl border border-border shadow-none"
+          : "min-w-0 overflow-hidden rounded-none border border-border shadow-none sm:rounded-lg"
+      }
+    >
       <CardHeader className="pb-3">
         <CardTitle className="text-base font-semibold sm:text-lg">Histórico</CardTitle>
-        <CardDescription>Perguntas feitas nesta mesa, na ordem mais recente.</CardDescription>
+        <CardDescription>
+          {mobile
+            ? "O que você já perguntou, do mais recente."
+            : "Perguntas feitas nesta mesa, na ordem mais recente."}
+        </CardDescription>
       </CardHeader>
       <CardContent className="min-w-0 space-y-4">
         {error ? <p className="break-words text-sm text-foreground">{error}</p> : null}

@@ -12,9 +12,10 @@ import { deleteDocument, fetchDocuments, saveFile, saveText, type StoredDocument
 type DocumentPanelProps = {
   onSaved: () => void;
   refreshKey: number;
+  mobile?: boolean;
 };
 
-export function DocumentPanel({ onSaved, refreshKey }: DocumentPanelProps) {
+export function DocumentPanel({ onSaved, refreshKey, mobile = false }: DocumentPanelProps) {
   const [title, setTitle] = useState("");
   const [text, setText] = useState("");
   const [file, setFile] = useState<File | null>(null);
@@ -104,10 +105,22 @@ export function DocumentPanel({ onSaved, refreshKey }: DocumentPanelProps) {
   }
 
   return (
-    <Card className="h-full min-w-0 overflow-hidden rounded-none border border-border shadow-none sm:rounded-lg">
+    <Card
+      className={
+        mobile
+          ? "min-w-0 overflow-hidden rounded-xl border border-border shadow-none"
+          : "h-full min-w-0 overflow-hidden rounded-none border border-border shadow-none sm:rounded-lg"
+      }
+    >
       <CardHeader>
-        <CardTitle className="text-base font-semibold sm:text-lg">Documento</CardTitle>
-        <CardDescription>Texto, PDF, foto ou PDF escaneado.</CardDescription>
+        <CardTitle className="text-base font-semibold sm:text-lg">
+          {mobile ? "Enviar documento" : "Documento"}
+        </CardTitle>
+        <CardDescription>
+          {mobile
+            ? "Comece por aqui: PDF, foto ou texto. Depois vá em Pergunta."
+            : "Texto, PDF, foto ou PDF escaneado."}
+        </CardDescription>
       </CardHeader>
       <CardContent className="min-w-0 space-y-4">
         <Tabs defaultValue="arquivo">
@@ -152,7 +165,11 @@ export function DocumentPanel({ onSaved, refreshKey }: DocumentPanelProps) {
                   <p className="text-sm text-muted-foreground">Nenhum arquivo selecionado.</p>
                 )}
               </div>
-              <Button type="submit" disabled={busy || !file} className="w-full sm:w-auto">
+              <Button
+                type="submit"
+                disabled={busy || !file}
+                className={mobile ? "w-full" : "w-full sm:w-auto"}
+              >
                 Enviar arquivo
               </Button>
             </form>

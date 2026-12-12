@@ -9,9 +9,10 @@ import { askQuestion, type AskOutcome } from "@/lib/api";
 
 type AskPanelProps = {
   onAsked: () => void;
+  mobile?: boolean;
 };
 
-export function AskPanel({ onAsked }: AskPanelProps) {
+export function AskPanel({ onAsked, mobile = false }: AskPanelProps) {
   const [question, setQuestion] = useState("");
   const [busy, setBusy] = useState(false);
   const [outcome, setOutcome] = useState<AskOutcome | null>(null);
@@ -34,10 +35,22 @@ export function AskPanel({ onAsked }: AskPanelProps) {
   }
 
   return (
-    <Card className="h-full min-w-0 overflow-hidden rounded-none border border-border shadow-none sm:rounded-lg">
+    <Card
+      className={
+        mobile
+          ? "min-w-0 overflow-hidden rounded-xl border border-border shadow-none"
+          : "h-full min-w-0 overflow-hidden rounded-none border border-border shadow-none sm:rounded-lg"
+      }
+    >
       <CardHeader>
-        <CardTitle className="text-base font-semibold sm:text-lg">Pergunta</CardTitle>
-        <CardDescription>A resposta só sai com citação no trecho.</CardDescription>
+        <CardTitle className="text-base font-semibold sm:text-lg">
+          {mobile ? "Fazer pergunta" : "Pergunta"}
+        </CardTitle>
+        <CardDescription>
+          {mobile
+            ? "Com o documento na mesa, pergunte o que quiser saber."
+            : "A resposta só sai com citação no trecho."}
+        </CardDescription>
       </CardHeader>
       <CardContent className="min-w-0 space-y-4">
         <form className="space-y-4" onSubmit={handleAsk}>
@@ -53,7 +66,7 @@ export function AskPanel({ onAsked }: AskPanelProps) {
               className="min-h-28 sm:min-h-36"
             />
           </div>
-          <Button type="submit" disabled={busy} className="w-full sm:w-auto">
+          <Button type="submit" disabled={busy} className={mobile ? "w-full" : "w-full sm:w-auto"}>
             Perguntar
           </Button>
         </form>
