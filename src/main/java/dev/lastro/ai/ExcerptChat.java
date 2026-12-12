@@ -4,6 +4,7 @@ import dev.lastro.ask.DraftAnswer;
 import dev.lastro.documents.Chunk;
 import dev.lastro.documents.LexicalRanker;
 
+import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.Comparator;
 import java.util.HashSet;
@@ -11,10 +12,17 @@ import java.util.List;
 import java.util.Locale;
 import java.util.Set;
 import java.util.regex.Pattern;
+import java.util.stream.Collectors;
 
 public final class ExcerptChat implements ChatPort {
 
     private static final Pattern SENTENCE = Pattern.compile("(?<=[.!?…])\\s+|\\n+");
+    private static final Pattern SECTION_HEADER = Pattern.compile(
+            "(?i)^\\s*\\d{1,2}\\s+[A-ZÀ-Ü0-9][A-ZÀ-Ü0-9\\s/—–-]{3,}$"
+    );
+    private static final Pattern EDUCATION_FACT = Pattern.compile(
+            "(?i).*(bacharel|tecnico|técnico|licenciatura|tecnologo|tecnólogo|unifebe|senai|universidade|faculdade|cursando|conclu[ií]do|operador de tecnologia).*"
+    );
 
     @Override
     public String name() {
@@ -32,6 +40,13 @@ public final class ExcerptChat implements ChatPort {
             return new ChatReply(new DraftAnswer(overview, List.of(chunk.id())), null, null);
         }
 
+        if (educationQuestion(question)) {
+            ScoredMatch education = educationAnswer(context);
+            if (education != null && !education.answer().isBlank()) {
+                return new ChatReply(new DraftAnswer(education.answer(), List.of(education.chunkId())), null, null);
+            }
+        }
+
         ScoredMatch match = bestAcross(question, context);
         if (match == null || match.answer().isBlank()) {
             return new ChatReply(new DraftAnswer("", List.of()), null, null);
@@ -43,59 +58,132 @@ public final class ExcerptChat implements ChatPort {
         if (overviewQuestion(question)) {
             return DocumentOverview.describe(chunk);
         }
+        if (educationQuestion(question)) {
+            ScoredMatch education = educationAnswer(List.of(chunk));
+            if (education != null && !education.answer().isBlank()) {
+                return education.answer();
+            }
+        }
         return bestSentence(question, chunk.text());
+    }
+
+    public static boolean educationQuestion(String question) {
+        String q = fold(question);
+        return q.contains("formado")
+                || q.contains("formacao")
+                || q.contains("gradu")
+                || q.contains("faculdade")
+                || q.contains("universidade")
+                || q.contains("estudou")
+                || q.contains("curso superior")
+                || q.contains("escolaridade");
+    }
+
+    private static ScoredMatch educationAnswer(List<Chunk> context) {
+        List<String> facts = new ArrayList<>();
+        String chunkId = null;
+        for (Chunk chunk : context) {
+            for (String sentence : sentences(chunk.text())) {
+                String line = sentence.replaceAll("\\s+", " ").trim();
+                if (line.isBlank() || isSectionHeader(line) || line.length() < 20) {
+                    continue;
+                }
+                if (EDUCATION_FACT.matcher(line).matches()) {
+                    facts.add(clean(line).replaceAll("\\.$", ""));
+                    if (chunkId == null) {
+                        chunkId = chunk.id();
+                    }
+                }
+            }
+        }
+        if (facts.isEmpty() || chunkId == null) {
+            return null;
+        }
+        // remove duplicatas preservando ordem
+        List<String> unique = facts.stream().distinct().toList();
+        String answer = unique.stream().collect(Collectors.joining("; ")) + ".";
+        return new ScoredMatch(chunkId, answer, unique.size() + 10);
     }
 
     private static ScoredMatch bestAcross(String question, List<Chunk> context) {
         Set<String> query = expandQuery(question);
         ScoredMatch best = null;
         for (Chunk chunk : context) {
-            String sentence = bestSentence(question, chunk.text());
-            if (sentence.isBlank()) {
+            Scored local = bestScoredSentence(question, chunk.text(), query);
+            if (local == null || local.sentence().isBlank() || local.score() <= 0) {
                 continue;
             }
-            int score = overlap(query, LexicalRanker.tokens(sentence));
-            if (best == null || score > best.score()) {
-                best = new ScoredMatch(chunk.id(), sentence, score);
+            if (best == null || local.score() > best.score()) {
+                best = new ScoredMatch(chunk.id(), clean(local.sentence()), local.score());
             }
         }
-        if (best != null && best.score() > 0) {
-            return best;
-        }
-        // sem match léxico: usa o melhor trecho mesmo assim, se houver frase
         return best;
     }
 
     static String bestSentence(String question, String text) {
         Set<String> query = expandQuery(question);
-        List<String> sentences = sentences(text);
-        if (sentences.isEmpty()) {
+        Scored best = bestScoredSentence(question, text, query);
+        if (best == null || best.score() <= 0) {
             return "";
-        }
-        if (query.isEmpty()) {
-            return "";
-        }
-        Scored best = sentences.stream()
-                .map(sentence -> new Scored(sentence, overlap(query, LexicalRanker.tokens(sentence))))
-                .max(Comparator.comparingInt(Scored::score))
-                .orElse(new Scored(sentences.getFirst(), 0));
-        if (best.score() <= 0) {
-            // O trecho já veio da busca; sem sobreposição léxica, devolve a abertura.
-            return clean(sentences.getFirst());
         }
         return clean(best.sentence());
+    }
+
+    private static Scored bestScoredSentence(String question, String text, Set<String> query) {
+        List<String> sentences = sentences(text);
+        if (sentences.isEmpty() || query.isEmpty()) {
+            return null;
+        }
+        return sentences.stream()
+                .map(sentence -> new Scored(sentence, scoreSentence(query, sentence)))
+                .max(Comparator.comparingInt(Scored::score)
+                        .thenComparingInt(scored -> scored.sentence().length()))
+                .orElse(null);
+    }
+
+    private static int scoreSentence(Set<String> query, String sentence) {
+        String line = sentence.replaceAll("\\s+", " ").trim();
+        if (line.isBlank() || isSectionHeader(line)) {
+            return -100;
+        }
+        int score = overlap(query, LexicalRanker.tokens(line));
+        if (line.length() < 25) {
+            score -= 3;
+        }
+        if (EDUCATION_FACT.matcher(line).matches()) {
+            score += 4;
+        }
+        // títulos curtos tipo só "FORMAÇÃO ACADÊMICA"
+        if (line.length() < 40 && fold(line).contains("formacao") && !EDUCATION_FACT.matcher(line).matches()) {
+            score -= 8;
+        }
+        return score;
+    }
+
+    static boolean isSectionHeader(String line) {
+        String compact = line.replaceAll("\\s+", " ").trim();
+        if (SECTION_HEADER.matcher(compact).matches()) {
+            return true;
+        }
+        String folded = fold(compact);
+        return folded.matches("\\d{1,2}\\s+formacao academica")
+                || folded.equals("formacao academica")
+                || folded.matches("\\d{1,2}\\s+experiencia profissional.*")
+                || folded.matches("\\d{1,2}\\s+competencias tecnicas")
+                || folded.matches("\\d{1,2}\\s+resumo profissional")
+                || folded.matches("\\d{1,2}\\s+projetos em destaque")
+                || folded.matches("\\d{1,2}\\s+qualificacoes adicionais");
     }
 
     static Set<String> expandQuery(String question) {
         Set<String> query = new HashSet<>(LexicalRanker.tokens(question));
         String q = fold(question);
-        if (q.contains("formado") || q.contains("formacao") || q.contains("gradu")
-                || q.contains("curso") || q.contains("faculdade") || q.contains("universidade")
-                || q.contains("estudou") || q.contains("estudo")) {
+        if (educationQuestion(question)) {
             query.addAll(List.of(
                     "formacao", "formação", "formado", "bacharel", "bacharelado",
-                    "tecnologo", "tecnólogo", "graduacao", "graduação", "curso",
-                    "faculdade", "universidade", "licenciatura", "ensino"
+                    "tecnologo", "tecnólogo", "tecnico", "técnico",
+                    "graduacao", "graduação", "curso", "faculdade", "universidade",
+                    "licenciatura", "ensino", "unifebe", "senai", "cursando", "concluido"
             ));
         }
         if (q.contains("experiencia") || q.contains("trabalhou") || q.contains("emprego")
@@ -127,8 +215,6 @@ public final class ExcerptChat implements ChatPort {
                 .replaceAll("\\s+", " ")
                 .trim();
 
-        // Só visão geral do documento — NÃO qualquer pergunta com "o que"
-        // (ex.: "formado no que?" não é overview).
         return q.contains("do que se trata")
                 || q.contains("de que se trata")
                 || q.contains("sobre o que")

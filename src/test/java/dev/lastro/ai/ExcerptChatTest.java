@@ -52,16 +52,23 @@ class ExcerptChatTest {
                 "d1",
                 "curriculo-jeferson",
                 """
-                        Jeferson Vasselai Desenvolvedor Full Stack.
-                        Formação: Bacharelado em Ciência da Computação pela UNIVALI.
-                        Experiência em Java e C#.
+                        04 PROJETOS EM DESTAQUE
+                        Casal Bank — projeto em desenvolvimento
+                        05 FORMAÇÃO ACADÊMICA
+                        Bacharelado em Sistemas de Informação — UNIFEBE (cursando)
+                        Técnico em Desenvolvimento de Sistemas — SENAI
+                        Operador de Tecnologia — Visual Treinamentos (03/2018 — 05/2019, concluído)
+                        06 QUALIFICAÇÕES ADICIONAIS
                         """,
                 0
         );
 
         String answer = ExcerptChat.compose("Ele é formado no que?", chunk);
 
-        assertThat(answer).containsIgnoringCase("Ciência da Computação");
+        assertThat(answer).containsIgnoringCase("UNIFEBE");
+        assertThat(answer).containsIgnoringCase("SENAI");
+        assertThat(answer).doesNotContain("FORMAÇÃO ACADÊMICA");
+        assertThat(answer).doesNotContain("Casal Bank");
         assertThat(answer).doesNotStartWith("É um currículo");
     }
 }

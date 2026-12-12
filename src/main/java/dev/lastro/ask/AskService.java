@@ -2,6 +2,7 @@ package dev.lastro.ask;
 
 import dev.lastro.ai.ChatPort;
 import dev.lastro.ai.ChatReply;
+import dev.lastro.ai.ExcerptChat;
 import dev.lastro.ai.UnreadableModelOutput;
 import dev.lastro.documents.Chunk;
 import dev.lastro.documents.Library;
@@ -58,9 +59,12 @@ public class AskService {
             return blocked;
         }
 
-        List<Chunk> context = library.search(cleaned, limit);
+        List<Chunk> context = library.search(cleaned, Math.max(limit, 8));
         if (context.isEmpty()) {
-            context = library.recentChunks(limit);
+            context = library.recentChunks(20);
+        } else if (ExcerptChat.educationQuestion(cleaned)) {
+            // formação costuma ficar no fim do currículo — amplia o contexto
+            context = mergeChunks(context, library.recentChunks(24));
         }
         if (context.isEmpty()) {
             AskOutcome empty = AskOutcome.noSource();
@@ -85,8 +89,9 @@ public class AskService {
             return rejected;
         }
 
-        List<CitationView> citations = views(reply.draft(), context);
-        AskOutcome answered = AskOutcome.answered(reply.draft().answer().trim(), citations, chat.name());
+        String answer = reply.draft().answer().trim();
+        List<CitationView> citations = views(reply.draft(), context, answer);
+        AskOutcome answered = AskOutcome.answered(answer, citations, chat.name());
         record(cleaned, answered, citations.size(), reply.promptTokens(), reply.completionTokens());
         return answered;
     }
@@ -131,7 +136,18 @@ public class AskService {
         return answered;
     }
 
-    private List<CitationView> views(DraftAnswer draft, List<Chunk> context) {
+    private static List<Chunk> mergeChunks(List<Chunk> primary, List<Chunk> extra) {
+        Map<String, Chunk> byId = new java.util.LinkedHashMap<>();
+        for (Chunk chunk : primary) {
+            byId.put(chunk.id(), chunk);
+        }
+        for (Chunk chunk : extra) {
+            byId.putIfAbsent(chunk.id(), chunk);
+        }
+        return List.copyOf(byId.values());
+    }
+
+    private List<CitationView> views(DraftAnswer draft, List<Chunk> context, String answer) {
         Map<String, Chunk> byId = context.stream().collect(Collectors.toMap(Chunk::id, Function.identity()));
         Set<String> seen = new LinkedHashSet<>(draft.citations());
         List<CitationView> views = new ArrayList<>();
@@ -141,7 +157,7 @@ public class AskService {
                     chunk.id(),
                     chunk.documentId(),
                     chunk.documentTitle(),
-                    TextSnippet.excerpt(chunk.text(), 280)
+                    TextSnippet.around(chunk.text(), answer, 280)
             ));
         }
         return List.copyOf(views);
