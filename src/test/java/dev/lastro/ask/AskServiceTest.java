@@ -130,7 +130,13 @@ class AskServiceTest {
         library.add("Contrato", "texto", "O prazo de pagamento do contrato é de trinta dias após a entrega.");
         MemoryUsageStore store = new MemoryUsageStore();
         store.add(new UsageEntry(Instant.now(), AskStatus.ANSWERED, "openai", AskPrompt.VERSION, 1, 80, 20));
-        AskService service = new AskService(library, new ExcerptChat(), new UsageLog(store, 100), 4);
+        AskService service = new AskService(
+                library,
+                new ExcerptChat(),
+                new UsageLog(store, 100),
+                new MemoryAskHistoryStore(),
+                4
+        );
 
         AskOutcome outcome = service.ask("Qual é o prazo de pagamento?");
 
@@ -138,8 +144,28 @@ class AskServiceTest {
         assertThat(outcome.reason()).isEqualTo("COST_CEILING");
     }
 
+    @Test
+    void keepsAskedQuestionsInHistory() {
+        Library library = library();
+        library.add("Contrato", "texto", "O prazo de pagamento do contrato é de trinta dias após a entrega.");
+        MemoryAskHistoryStore history = new MemoryAskHistoryStore();
+        AskService service = new AskService(
+                library,
+                new ExcerptChat(),
+                new UsageLog(new MemoryUsageStore(), 0),
+                history,
+                4
+        );
+
+        service.ask("Qual é o prazo de pagamento do contrato?");
+
+        assertThat(history.recent()).hasSize(1);
+        assertThat(history.recent().getFirst().question()).isEqualTo("Qual é o prazo de pagamento do contrato?");
+        assertThat(history.recent().getFirst().status()).isEqualTo(AskStatus.ANSWERED);
+    }
+
     private static AskService service(Library library, ChatPort chat) {
-        return new AskService(library, chat, new UsageLog(new MemoryUsageStore(), 0), 4);
+        return new AskService(library, chat, new UsageLog(new MemoryUsageStore(), 0), new MemoryAskHistoryStore(), 4);
     }
 
     private static Library library() {

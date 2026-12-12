@@ -88,3 +88,24 @@ export async function fetchDocuments() {
   if (!response.ok) throw new Error(await readError(response));
   return (await response.json()) as StoredDocument[];
 }
+
+export async function deleteDocument(id: string) {
+  const response = await fetch(`/api/documents/${id}`, { method: "DELETE" });
+  if (!response.ok) throw new Error(await readError(response));
+}
+
+export type AskHistoryEntry = {
+  at: string;
+  question: string;
+  status: AskOutcome["status"];
+  answer?: string | null;
+  provider?: string | null;
+  reason?: string | null;
+  message?: string | null;
+};
+
+export async function fetchAskHistory() {
+  const response = await fetch("/api/asks/history");
+  if (!response.ok) throw new Error(await readError(response));
+  return (await response.json()) as AskHistoryEntry[];
+}

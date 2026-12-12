@@ -6,6 +6,7 @@ import jakarta.validation.constraints.NotBlank;
 import jakarta.validation.constraints.Size;
 import org.springframework.http.MediaType;
 import org.springframework.http.ResponseEntity;
+import org.springframework.web.bind.annotation.DeleteMapping;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.PostMapping;
@@ -65,6 +66,14 @@ public class DocumentController {
                 .map(chunk -> new ChunkView(chunk.id(), chunk.position(), chunk.text()))
                 .toList();
         return new DocumentDetail(document, chunks);
+    }
+
+    @DeleteMapping("/{id}")
+    public ResponseEntity<Void> delete(@PathVariable String id) {
+        if (!library.remove(id)) {
+            throw new MissingDocument(id);
+        }
+        return ResponseEntity.noContent().build();
     }
 
     private static void ensureLimit(String text) {

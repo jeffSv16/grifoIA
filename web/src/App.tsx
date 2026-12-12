@@ -2,6 +2,7 @@ import { useEffect, useState } from "react";
 
 import { AskPanel } from "@/components/AskPanel";
 import { DocumentPanel } from "@/components/DocumentPanel";
+import { HistoryPanel } from "@/components/HistoryPanel";
 import { UsagePanel } from "@/components/UsagePanel";
 import { Badge } from "@/components/ui/badge";
 import { fetchHealth } from "@/lib/api";
@@ -35,6 +36,9 @@ export default function App() {
       <main className="mx-auto grid w-full max-w-6xl gap-4 px-4 py-4 sm:px-6 sm:py-6 lg:grid-cols-2 lg:gap-6">
         <DocumentPanel onSaved={bumpUsage} refreshKey={usageKey} />
         <AskPanel onAsked={bumpUsage} />
+        <div className="lg:col-span-2">
+          <HistoryPanel refreshKey={usageKey} />
+        </div>
         <div className="lg:col-span-2">
           <UsagePanel refreshKey={usageKey} />
         </div>

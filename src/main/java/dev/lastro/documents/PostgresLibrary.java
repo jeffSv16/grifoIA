@@ -132,6 +132,23 @@ public class PostgresLibrary implements Library {
                 .list();
     }
 
+    @Override
+    public boolean remove(String id) {
+        Optional<UUID> documentId = parse(id);
+        if (documentId.isEmpty()) {
+            return false;
+        }
+        return Boolean.TRUE.equals(transactions.execute(status -> {
+            jdbc.sql("delete from chunk where document_id = :id")
+                    .param("id", documentId.get())
+                    .update();
+            int deleted = jdbc.sql("delete from document where id = :id")
+                    .param("id", documentId.get())
+                    .update();
+            return deleted > 0;
+        }));
+    }
+
     private StoredDocument insert(String title, String sourceName, PreparedDocument prepared, List<float[]> vectors) {
         UUID documentId = UUID.randomUUID();
         Instant createdAt = Instant.now();

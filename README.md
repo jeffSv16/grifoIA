@@ -6,7 +6,8 @@ O modelo escreve. O Java decide se a resposta pode sair.
 
 ## O que esta versão faz
 
-- Recebe texto (`POST /api/documents/text`) ou PDF/txt/md/imagem (`POST /api/documents/file`).
+- Recebe texto (`POST /api/documents/text`) ou PDF/txt/md/imagem (`POST /api/documents/file`). Remove com `DELETE /api/documents/{id}`.
+- Guarda o histórico de perguntas em `data/asks.jsonl` (ou na tabela `ask_history` no Supabase). `GET /api/asks/history` lista as últimas.
 - PDF com texto selecionável usa o PDFBox. PDF escaneado e foto passam pelo OCR (Tesseract, `por+eng`).
 - Quebra o texto em trechos de até 800 caracteres.
 - Recupera até 4 trechos. Em memória, a comparação é por palavra. No Supabase, a comparação é por vetor.

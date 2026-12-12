@@ -56,7 +56,8 @@ public final class ExcerptChat implements ChatPort {
                 .max(Comparator.comparingInt(Scored::score))
                 .orElse(new Scored(sentences.getFirst(), 0));
         if (best.score() <= 0) {
-            return "";
+            // O trecho já veio da busca; sem sobreposição léxica, devolve a abertura.
+            return clean(sentences.getFirst());
         }
         return clean(best.sentence());
     }

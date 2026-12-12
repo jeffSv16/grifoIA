@@ -16,4 +16,6 @@ public interface Library {
     List<Chunk> search(String question, int limit);
 
     List<Chunk> recentChunks(int limit);
+
+    boolean remove(String id);
 }

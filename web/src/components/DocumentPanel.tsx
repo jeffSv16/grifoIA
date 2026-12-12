@@ -1,4 +1,4 @@
-import { useEffect, useState, type FormEvent } from "react";
+import { useEffect, useRef, useState, type FormEvent } from "react";
 
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
@@ -7,7 +7,7 @@ import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { Textarea } from "@/components/ui/textarea";
-import { fetchDocuments, saveFile, saveText, type StoredDocument } from "@/lib/api";
+import { deleteDocument, fetchDocuments, saveFile, saveText, type StoredDocument } from "@/lib/api";
 
 type DocumentPanelProps = {
   onSaved: () => void;
@@ -22,6 +22,7 @@ export function DocumentPanel({ onSaved, refreshKey }: DocumentPanelProps) {
   const [error, setError] = useState(false);
   const [busy, setBusy] = useState(false);
   const [documents, setDocuments] = useState<StoredDocument[]>([]);
+  const fileInputRef = useRef<HTMLInputElement>(null);
 
   useEffect(() => {
     let alive = true;
@@ -36,6 +37,13 @@ export function DocumentPanel({ onSaved, refreshKey }: DocumentPanelProps) {
       alive = false;
     };
   }, [refreshKey]);
+
+  function clearSelectedFile() {
+    setFile(null);
+    if (fileInputRef.current) {
+      fileInputRef.current.value = "";
+    }
+  }
 
   async function handleText(event: FormEvent) {
     event.preventDefault();
@@ -69,11 +77,27 @@ export function DocumentPanel({ onSaved, refreshKey }: DocumentPanelProps) {
     try {
       const doc = await saveFile(file);
       setStatus(`Arquivo guardado: ${doc.title} (${doc.chunkCount} trecho${doc.chunkCount === 1 ? "" : "s"}).`);
-      setFile(null);
+      clearSelectedFile();
       onSaved();
     } catch (err) {
       setError(true);
       setStatus(err instanceof Error ? err.message : "Falha ao enviar.");
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  async function handleDelete(id: string, docTitle: string) {
+    setBusy(true);
+    setError(false);
+    setStatus(`Removendo ${docTitle}…`);
+    try {
+      await deleteDocument(id);
+      setStatus(`Removido: ${docTitle}.`);
+      onSaved();
+    } catch (err) {
+      setError(true);
+      setStatus(err instanceof Error ? err.message : "Falha ao remover.");
     } finally {
       setBusy(false);
     }
@@ -101,14 +125,30 @@ export function DocumentPanel({ onSaved, refreshKey }: DocumentPanelProps) {
               <div className="space-y-2">
                 <Label htmlFor="file">Arquivo</Label>
                 <Input
+                  ref={fileInputRef}
                   id="file"
                   type="file"
                   accept=".pdf,.txt,.md,image/*"
                   onChange={(e) => setFile(e.target.files?.[0] ?? null)}
-                  required
                 />
+                {file ? (
+                  <div className="flex flex-wrap items-center gap-2 text-sm">
+                    <span className="font-medium">{file.name}</span>
+                    <Button
+                      type="button"
+                      variant="outline"
+                      size="sm"
+                      disabled={busy}
+                      onClick={clearSelectedFile}
+                    >
+                      Remover seleção
+                    </Button>
+                  </div>
+                ) : (
+                  <p className="text-sm text-muted-foreground">Nenhum arquivo selecionado.</p>
+                )}
               </div>
-              <Button type="submit" disabled={busy} className="w-full sm:w-auto">
+              <Button type="submit" disabled={busy || !file} className="w-full sm:w-auto">
                 Enviar arquivo
               </Button>
             </form>
@@ -156,12 +196,26 @@ export function DocumentPanel({ onSaved, refreshKey }: DocumentPanelProps) {
           {documents.length === 0 ? (
             <p className="text-sm text-muted-foreground">Nenhum documento carregado.</p>
           ) : (
-            <ul className="space-y-2">
+            <ul className="space-y-3">
               {[...documents].reverse().map((doc) => (
-                <li key={doc.id} className="flex flex-wrap items-center gap-2 text-sm">
-                  <span className="font-medium">{doc.title}</span>
-                  <Badge variant="outline">{doc.sourceName}</Badge>
-                  <span className="text-muted-foreground">{doc.chunkCount} trechos</span>
+                <li
+                  key={doc.id}
+                  className="flex flex-wrap items-center justify-between gap-2 border-b border-border pb-3 text-sm last:border-b-0 last:pb-0"
+                >
+                  <div className="flex min-w-0 flex-wrap items-center gap-2">
+                    <span className="font-medium">{doc.title}</span>
+                    <Badge variant="outline">{doc.sourceName}</Badge>
+                    <span className="text-muted-foreground">{doc.chunkCount} trechos</span>
+                  </div>
+                  <Button
+                    type="button"
+                    variant="outline"
+                    size="sm"
+                    disabled={busy}
+                    onClick={() => handleDelete(doc.id, doc.title)}
+                  >
+                    Deletar
+                  </Button>
                 </li>
               ))}
             </ul>

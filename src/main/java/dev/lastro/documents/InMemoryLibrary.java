@@ -105,4 +105,17 @@ public class InMemoryLibrary implements Library {
             return List.copyOf(selected);
         }
     }
+
+    @Override
+    public boolean remove(String id) {
+        synchronized (lock) {
+            StoredDocument removed = documents.remove(id);
+            if (removed == null) {
+                return false;
+            }
+            chunksByDocument.remove(id);
+            allChunks.removeIf(chunk -> chunk.documentId().equals(id));
+            return true;
+        }
+    }
 }

@@ -15,6 +15,7 @@ import org.springframework.test.web.servlet.MockMvc;
 
 import java.io.ByteArrayOutputStream;
 
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.delete;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.multipart;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
@@ -76,6 +77,37 @@ class DocumentApiTest {
                 .andExpect(status().isCreated())
                 .andExpect(jsonPath("$.title").value("aditivo"))
                 .andExpect(jsonPath("$.chunkCount").value(1));
+    }
+
+    @Test
+    void deletesADocumentAndRecordsAskHistory() throws Exception {
+        String body = mvc.perform(post("/api/documents/text")
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("""
+                                {"title":"Apagar","text":"Clausula unica para exclusao do documento."}
+                                """))
+                .andExpect(status().isCreated())
+                .andExpect(jsonPath("$.id").isString())
+                .andReturn()
+                .getResponse()
+                .getContentAsString();
+
+        String id = body.replaceAll("(?s).*\"id\"\\s*:\\s*\"([^\"]+)\".*", "$1");
+
+        mvc.perform(post("/api/asks")
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("{\"question\":\"O que diz a clausula unica?\"}"))
+                .andExpect(status().isOk());
+
+        mvc.perform(get("/api/asks/history"))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$[0].question").value("O que diz a clausula unica?"));
+
+        mvc.perform(delete("/api/documents/" + id))
+                .andExpect(status().isNoContent());
+
+        mvc.perform(get("/api/documents/" + id))
+                .andExpect(status().isNotFound());
     }
 
     private static byte[] pdf(String text) throws Exception {

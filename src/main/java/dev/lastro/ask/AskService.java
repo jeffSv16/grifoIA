@@ -26,12 +26,20 @@ public class AskService {
     private final Library library;
     private final ChatPort chat;
     private final UsageLog usageLog;
+    private final AskHistoryStore history;
     private final int limit;
 
-    public AskService(Library library, ChatPort chat, UsageLog usageLog, @Value("${lastro.retrieval.limit:4}") int limit) {
+    public AskService(
+            Library library,
+            ChatPort chat,
+            UsageLog usageLog,
+            AskHistoryStore history,
+            @Value("${lastro.retrieval.limit:4}") int limit
+    ) {
         this.library = library;
         this.chat = chat;
         this.usageLog = usageLog;
+        this.history = history;
         this.limit = limit;
     }
 
@@ -43,7 +51,7 @@ public class AskService {
 
         if (usageLog.overCeiling()) {
             AskOutcome blocked = AskOutcome.costCeiling(usageLog.usedTokensThisMonth(), usageLog.tokenCeiling());
-            record(AskStatus.COST_CEILING, null, 0, null, null);
+            record(cleaned, blocked, 0, null, null);
             return blocked;
         }
 
@@ -52,28 +60,32 @@ public class AskService {
             context = library.recentChunks(limit);
         }
         if (context.isEmpty()) {
-            record(AskStatus.NO_SOURCE, null, 0, null, null);
-            return AskOutcome.noSource();
+            AskOutcome empty = AskOutcome.noSource();
+            record(cleaned, empty, 0, null, null);
+            return empty;
         }
 
         ChatReply reply;
         try {
             reply = chat.answer(cleaned, context);
         } catch (UnreadableModelOutput exception) {
-            record(AskStatus.REJECTED, chat.name(), 0, null, null);
-            return AskOutcome.rejected("UNREADABLE", chat.name());
+            AskOutcome rejected = AskOutcome.rejected("UNREADABLE", chat.name());
+            record(cleaned, rejected, 0, null, null);
+            return rejected;
         }
 
         Set<String> allowed = context.stream().map(Chunk::id).collect(Collectors.toSet());
         CitationGuard.Verdict verdict = CitationGuard.check(reply.draft(), allowed);
         if (!verdict.accepted()) {
-            record(AskStatus.REJECTED, chat.name(), 0, reply.promptTokens(), reply.completionTokens());
-            return AskOutcome.rejected(verdict.reason(), chat.name());
+            AskOutcome rejected = AskOutcome.rejected(verdict.reason(), chat.name());
+            record(cleaned, rejected, 0, reply.promptTokens(), reply.completionTokens());
+            return rejected;
         }
 
         List<CitationView> citations = views(reply.draft(), context);
-        record(AskStatus.ANSWERED, chat.name(), citations.size(), reply.promptTokens(), reply.completionTokens());
-        return AskOutcome.answered(reply.draft().answer().trim(), citations, chat.name());
+        AskOutcome answered = AskOutcome.answered(reply.draft().answer().trim(), citations, chat.name());
+        record(cleaned, answered, citations.size(), reply.promptTokens(), reply.completionTokens());
+        return answered;
     }
 
     private List<CitationView> views(DraftAnswer draft, List<Chunk> context) {
@@ -92,15 +104,31 @@ public class AskService {
         return List.copyOf(views);
     }
 
-    private void record(AskStatus status, String provider, int citationCount, Integer promptTokens, Integer completionTokens) {
+    private void record(
+            String question,
+            AskOutcome outcome,
+            int citationCount,
+            Integer promptTokens,
+            Integer completionTokens
+    ) {
+        Instant at = Instant.now();
         usageLog.add(new UsageEntry(
-                Instant.now(),
-                status,
-                provider,
+                at,
+                outcome.status(),
+                outcome.provider(),
                 AskPrompt.VERSION,
                 citationCount,
                 promptTokens,
                 completionTokens
+        ));
+        history.add(new AskHistoryEntry(
+                at,
+                question,
+                outcome.status(),
+                outcome.answer(),
+                outcome.provider(),
+                outcome.reason(),
+                outcome.message()
         ));
     }
 }
