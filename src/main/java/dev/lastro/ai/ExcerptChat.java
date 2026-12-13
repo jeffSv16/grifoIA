@@ -227,6 +227,7 @@ public final class ExcerptChat implements ChatPort {
 
         return q.contains("do que se trata")
                 || q.contains("de que se trata")
+                || q.contains("se trata")
                 || q.contains("sobre o que")
                 || q.contains("qual o assunto")
                 || q.contains("qual assunto")

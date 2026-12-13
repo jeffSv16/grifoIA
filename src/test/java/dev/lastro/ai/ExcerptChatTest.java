@@ -43,6 +43,7 @@ class ExcerptChatTest {
     void doesNotTreatSpecificOQueQuestionsAsOverview() {
         assertThat(ExcerptChat.overviewQuestion("Ele é formado no que?")).isFalse();
         assertThat(ExcerptChat.overviewQuestion("Do que se trata?")).isTrue();
+        assertThat(ExcerptChat.overviewQuestion("o pdf se trata?")).isTrue();
     }
 
     @Test

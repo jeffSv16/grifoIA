@@ -23,6 +23,22 @@ import static org.assertj.core.api.Assertions.assertThatThrownBy;
 class AskServiceTest {
 
     @Test
+    void answersWhatThePdfIsAboutEvenWhenTheWordsAreNotInTheFile() {
+        Library library = library();
+        library.add(
+                "ideia-36-cardapio-realidade-aumentada",
+                "pdf",
+                "Cardapio com realidade aumentada para o cliente ver o prato na mesa antes de pedir."
+        );
+
+        AskOutcome outcome = service(library, new ExcerptChat()).ask("o pdf se trata?");
+
+        assertThat(outcome.status()).isEqualTo(AskStatus.ANSWERED);
+        assertThat(outcome.answer()).containsIgnoringCase("cardapio");
+        assertThat(outcome.answer().length()).isLessThan(420);
+    }
+
+    @Test
     void answersWithACitationFromTheRetrievedChunk() {
         Library library = library();
         library.add("Contrato", "texto", "O prazo de pagamento do contrato é de trinta dias após a entrega.");
