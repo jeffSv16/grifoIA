@@ -6,6 +6,7 @@ import jakarta.validation.constraints.NotBlank;
 import jakarta.validation.constraints.Size;
 import org.springframework.http.MediaType;
 import org.springframework.http.ResponseEntity;
+import org.springframework.web.bind.annotation.DeleteMapping;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.PostMapping;
@@ -27,9 +28,11 @@ public class DocumentController {
     static final int MAX_TEXT = 200_000;
 
     private final Library library;
+    private final OcrReader ocr;
 
-    public DocumentController(Library library) {
+    public DocumentController(Library library, OcrReader ocr) {
         this.library = library;
+        this.ocr = ocr;
     }
 
     @PostMapping(path = "/text", consumes = MediaType.APPLICATION_JSON_VALUE)
@@ -65,27 +68,56 @@ public class DocumentController {
         return new DocumentDetail(document, chunks);
     }
 
+    @DeleteMapping("/{id}")
+    public ResponseEntity<Void> delete(@PathVariable String id) {
+        if (!library.remove(id)) {
+            throw new MissingDocument(id);
+        }
+        return ResponseEntity.noContent().build();
+    }
+
     private static void ensureLimit(String text) {
         if (text.length() > MAX_TEXT) {
             throw new BadUpload("O texto passa de " + MAX_TEXT + " caracteres.");
         }
     }
 
-    private static String read(MultipartFile file, String filename) {
+    private String read(MultipartFile file, String filename) {
         String lower = filename.toLowerCase(Locale.ROOT);
         String contentType = file.getContentType() == null ? "" : file.getContentType().toLowerCase(Locale.ROOT);
         try {
             byte[] bytes = file.getBytes();
             if (lower.endsWith(".pdf") || contentType.contains("pdf")) {
-                return PdfText.extract(bytes);
+                return PdfText.extract(bytes, ocr);
+            }
+            if (isImage(lower, contentType)) {
+                return ImageText.extract(bytes, ocr);
             }
             if (lower.endsWith(".txt") || lower.endsWith(".md") || contentType.startsWith("text/")) {
                 return new String(bytes, StandardCharsets.UTF_8);
             }
+        } catch (BadUpload exception) {
+            throw exception;
         } catch (IOException exception) {
             throw new BadUpload("Não consegui ler esse arquivo.");
+        } catch (RuntimeException exception) {
+            throw new BadUpload("Não consegui processar esse arquivo.");
         }
-        throw new BadUpload("Envie um PDF ou um arquivo de texto.");
+        throw new BadUpload("Envie um PDF, uma imagem ou um arquivo de texto.");
+    }
+
+    private static boolean isImage(String filename, String contentType) {
+        return lowerEnds(filename, ".png", ".jpg", ".jpeg", ".webp", ".gif", ".tif", ".tiff", ".bmp")
+                || contentType.startsWith("image/");
+    }
+
+    private static boolean lowerEnds(String value, String... suffixes) {
+        for (String suffix : suffixes) {
+            if (value.endsWith(suffix)) {
+                return true;
+            }
+        }
+        return false;
     }
 
     private static String titleOf(String filename) {

@@ -16,7 +16,7 @@ public final class LexicalRanker {
     );
 
     public List<Chunk> rank(String question, List<Chunk> chunks, int limit) {
-        Set<String> query = tokens(question);
+        Set<String> query = expand(tokens(question), question);
         if (query.isEmpty() || limit < 1) {
             return List.of();
         }
@@ -41,7 +41,7 @@ public final class LexicalRanker {
         return shared;
     }
 
-    static Set<String> tokens(String text) {
+    public static Set<String> tokens(String text) {
         Set<String> found = new HashSet<>();
         var matcher = TOKEN.matcher(text.toLowerCase(Locale.ROOT));
         while (matcher.find()) {
@@ -51,6 +51,26 @@ public final class LexicalRanker {
             }
         }
         return found;
+    }
+
+    private static Set<String> expand(Set<String> query, String question) {
+        Set<String> expanded = new HashSet<>(query);
+        String q = question.toLowerCase(Locale.ROOT)
+                .replace('á', 'a').replace('à', 'a').replace('ã', 'a').replace('â', 'a')
+                .replace('é', 'e').replace('ê', 'e')
+                .replace('í', 'i')
+                .replace('ó', 'o').replace('ô', 'o').replace('õ', 'o')
+                .replace('ú', 'u').replace('ç', 'c');
+        if (q.contains("formado") || q.contains("formacao") || q.contains("gradu")
+                || q.contains("curso") || q.contains("faculdade") || q.contains("universidade")) {
+            expanded.addAll(Set.of(
+                    "formacao", "formação", "formado", "bacharel", "bacharelado",
+                    "tecnologo", "tecnólogo", "tecnico", "técnico",
+                    "graduacao", "graduação", "curso",
+                    "faculdade", "universidade", "licenciatura", "ensino", "cursando"
+            ));
+        }
+        return expanded;
     }
 
     private record Scored(Chunk chunk, int score) {

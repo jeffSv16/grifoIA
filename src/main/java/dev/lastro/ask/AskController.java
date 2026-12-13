@@ -26,8 +26,20 @@ public class AskController {
     @PostMapping("/api/asks")
     public ResponseEntity<AskOutcome> ask(@Valid @RequestBody AskRequest request) {
         AskOutcome outcome = askService.ask(request.question());
-        int status = outcome.status() == AskStatus.REJECTED ? 422 : 200;
-        return ResponseEntity.status(status).body(outcome);
+        return ResponseEntity.status(statusOf(outcome)).body(outcome);
+    }
+
+    @PostMapping("/api/asks/transcript")
+    public ResponseEntity<AskOutcome> transcript() {
+        AskOutcome outcome = askService.transcript();
+        return ResponseEntity.status(statusOf(outcome)).body(outcome);
+    }
+
+    private static int statusOf(AskOutcome outcome) {
+        return switch (outcome.status()) {
+            case REJECTED, COST_CEILING -> 422;
+            default -> 200;
+        };
     }
 
     @GetMapping("/api/health")

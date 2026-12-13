@@ -14,4 +14,8 @@ public interface Library {
     List<Chunk> chunksOf(String documentId);
 
     List<Chunk> search(String question, int limit);
+
+    List<Chunk> recentChunks(int limit);
+
+    boolean remove(String id);
 }

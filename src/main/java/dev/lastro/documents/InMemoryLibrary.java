@@ -82,4 +82,40 @@ public class InMemoryLibrary implements Library {
         }
         return ranker.rank(question, snapshot, limit);
     }
+
+    @Override
+    public List<Chunk> recentChunks(int limit) {
+        if (limit < 1) {
+            return List.of();
+        }
+        synchronized (lock) {
+            List<StoredDocument> newestFirst = documents.values().stream()
+                    .sorted((left, right) -> right.createdAt().compareTo(left.createdAt()))
+                    .toList();
+            List<Chunk> selected = new ArrayList<>();
+            for (StoredDocument document : newestFirst) {
+                List<Chunk> chunks = chunksByDocument.getOrDefault(document.id(), List.of());
+                for (Chunk chunk : chunks) {
+                    selected.add(chunk);
+                    if (selected.size() >= limit) {
+                        return List.copyOf(selected);
+                    }
+                }
+            }
+            return List.copyOf(selected);
+        }
+    }
+
+    @Override
+    public boolean remove(String id) {
+        synchronized (lock) {
+            StoredDocument removed = documents.remove(id);
+            if (removed == null) {
+                return false;
+            }
+            chunksByDocument.remove(id);
+            allChunks.removeIf(chunk -> chunk.documentId().equals(id));
+            return true;
+        }
+    }
 }
