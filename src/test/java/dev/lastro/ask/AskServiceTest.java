@@ -117,6 +117,63 @@ class AskServiceTest {
     }
 
     @Test
+    void rejectsAnInventedInstitutionEvenWithAValidCitation() {
+        Library library = library();
+        library.add(
+                "curriculo",
+                "pdf",
+                "Bacharelado em Sistemas de Informação — UNIFEBE (cursando). Técnico em Desenvolvimento de Sistemas — SENAI."
+        );
+        ChatPort liar = new ChatPort() {
+            @Override
+            public String name() {
+                return "liar";
+            }
+
+            @Override
+            public ChatReply answer(String question, List<Chunk> context) {
+                return new ChatReply(
+                        new DraftAnswer("Bacharelado pela UNIVALI.", List.of(context.getFirst().id())),
+                        12,
+                        4
+                );
+            }
+        };
+
+        AskOutcome outcome = service(library, liar).ask("Ele é formado no que?");
+
+        assertThat(outcome.status()).isEqualTo(AskStatus.REJECTED);
+        assertThat(outcome.reason()).isEqualTo("UNGROUNDED");
+    }
+
+    @Test
+    void rejectsADumpOfTheWholeDocument() {
+        Library library = library();
+        String blob = "Jeferson Vasselai. ".repeat(80);
+        library.add("curriculo", "pdf", blob);
+        ChatPort dumper = new ChatPort() {
+            @Override
+            public String name() {
+                return "dumper";
+            }
+
+            @Override
+            public ChatReply answer(String question, List<Chunk> context) {
+                return new ChatReply(
+                        new DraftAnswer(context.getFirst().text(), List.of(context.getFirst().id())),
+                        12,
+                        4
+                );
+            }
+        };
+
+        AskOutcome outcome = service(library, dumper).ask("Do que se trata?");
+
+        assertThat(outcome.status()).isEqualTo(AskStatus.REJECTED);
+        assertThat(outcome.reason()).isEqualTo("TOO_LONG");
+    }
+
+    @Test
     void rejectsUnreadableModelOutput() {
         Library library = library();
         library.add("Contrato", "texto", "O prazo de pagamento do contrato é de trinta dias após a entrega.");

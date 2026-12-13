@@ -53,6 +53,8 @@ public record AskOutcome(
             case "CITATION_NOT_IN_CONTEXT" -> "A resposta citou um trecho que não estava no contexto e foi recusada.";
             case "EMPTY_ANSWER" -> "A resposta veio vazia e foi recusada.";
             case "UNREADABLE" -> "A resposta do modelo não veio no JSON esperado e foi recusada.";
+            case "UNGROUNDED" -> "A resposta inventou algo que não está no documento e foi recusada.";
+            case "TOO_LONG" -> "A resposta veio longa demais, como se fosse o PDF inteiro, e foi recusada.";
             case "COST_CEILING" -> "O teto de tokens do mês já foi atingido.";
             default -> "A resposta foi recusada.";
         };

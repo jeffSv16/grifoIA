@@ -70,6 +70,13 @@ class ExcerptChatTest {
         assertThat(answer).doesNotContain("FORMAÇÃO ACADÊMICA");
         assertThat(answer).doesNotContain("Casal Bank");
         assertThat(answer).doesNotStartWith("É um currículo");
+        assertThat(answer).doesNotContain("UNIVALI");
+        assertThat(answer.length()).isLessThan(420);
+
+        String project = ExcerptChat.compose("O que é o Casal Bank?", chunk);
+        assertThat(project).containsIgnoringCase("Casal Bank");
+        assertThat(project).doesNotContain("UNIFEBE");
+        assertThat(project).doesNotContain("Operador de Tecnologia");
     }
 }
 

@@ -65,8 +65,9 @@ public final class LexicalRanker {
                 || q.contains("curso") || q.contains("faculdade") || q.contains("universidade")) {
             expanded.addAll(Set.of(
                     "formacao", "formação", "formado", "bacharel", "bacharelado",
-                    "tecnologo", "tecnólogo", "graduacao", "graduação", "curso",
-                    "faculdade", "universidade", "licenciatura", "ensino"
+                    "tecnologo", "tecnólogo", "tecnico", "técnico",
+                    "graduacao", "graduação", "curso",
+                    "faculdade", "universidade", "licenciatura", "ensino", "cursando"
             ));
         }
         return expanded;

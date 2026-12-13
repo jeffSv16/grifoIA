@@ -1,5 +1,6 @@
 package dev.lastro.ai;
 
+import dev.lastro.ask.AnswerGrounding;
 import dev.lastro.ask.DraftAnswer;
 import dev.lastro.documents.Chunk;
 import dev.lastro.documents.LexicalRanker;
@@ -12,7 +13,6 @@ import java.util.List;
 import java.util.Locale;
 import java.util.Set;
 import java.util.regex.Pattern;
-import java.util.stream.Collectors;
 
 public final class ExcerptChat implements ChatPort {
 
@@ -21,7 +21,7 @@ public final class ExcerptChat implements ChatPort {
             "(?i)^\\s*\\d{1,2}\\s+[A-ZÀ-Ü0-9][A-ZÀ-Ü0-9\\s/—–-]{3,}$"
     );
     private static final Pattern EDUCATION_FACT = Pattern.compile(
-            "(?i).*(bacharel|tecnico|técnico|licenciatura|tecnologo|tecnólogo|unifebe|senai|universidade|faculdade|cursando|conclu[ií]do|operador de tecnologia).*"
+            "(?i)((?:bacharelado|licenciatura|tecnico em|técnico em|tecnologo em|tecnólogo em|operador de tecnologia)[^.;\\n]{4,140})"
     );
 
     @Override
@@ -48,6 +48,9 @@ public final class ExcerptChat implements ChatPort {
         }
 
         ScoredMatch match = bestAcross(question, context);
+        if (match == null || match.answer().isBlank()) {
+            match = fallbackSentence(context.getFirst());
+        }
         if (match == null || match.answer().isBlank()) {
             return new ChatReply(new DraftAnswer("", List.of()), null, null);
         }
@@ -83,25 +86,26 @@ public final class ExcerptChat implements ChatPort {
         List<String> facts = new ArrayList<>();
         String chunkId = null;
         for (Chunk chunk : context) {
-            for (String sentence : sentences(chunk.text())) {
-                String line = sentence.replaceAll("\\s+", " ").trim();
-                if (line.isBlank() || isSectionHeader(line) || line.length() < 20) {
+            java.util.regex.Matcher matcher = EDUCATION_FACT.matcher(chunk.text() == null ? "" : chunk.text());
+            while (matcher.find()) {
+                String fact = clean(matcher.group(1)).replaceAll("\\.$", "");
+                if (fact.length() < 18 || isSectionHeader(fact)) {
                     continue;
                 }
-                if (EDUCATION_FACT.matcher(line).matches()) {
-                    facts.add(clean(line).replaceAll("\\.$", ""));
-                    if (chunkId == null) {
-                        chunkId = chunk.id();
-                    }
+                facts.add(fact);
+                if (chunkId == null) {
+                    chunkId = chunk.id();
                 }
             }
         }
         if (facts.isEmpty() || chunkId == null) {
             return null;
         }
-        // remove duplicatas preservando ordem
-        List<String> unique = facts.stream().distinct().toList();
-        String answer = unique.stream().collect(Collectors.joining("; ")) + ".";
+        List<String> unique = facts.stream().distinct().limit(3).toList();
+        String answer = String.join("; ", unique) + ".";
+        if (answer.length() > AnswerGrounding.MAX_ASK_CHARS) {
+            answer = unique.getFirst() + ".";
+        }
         return new ScoredMatch(chunkId, answer, unique.size() + 10);
     }
 
@@ -118,6 +122,16 @@ public final class ExcerptChat implements ChatPort {
             }
         }
         return best;
+    }
+
+    private static ScoredMatch fallbackSentence(Chunk chunk) {
+        for (String sentence : sentences(chunk.text())) {
+            String line = clean(sentence);
+            if (line.length() >= 20 && line.length() <= 180 && !isSectionHeader(line)) {
+                return new ScoredMatch(chunk.id(), line, 1);
+            }
+        }
+        return null;
     }
 
     static String bestSentence(String question, String text) {
@@ -137,24 +151,20 @@ public final class ExcerptChat implements ChatPort {
         return sentences.stream()
                 .map(sentence -> new Scored(sentence, scoreSentence(query, sentence)))
                 .max(Comparator.comparingInt(Scored::score)
-                        .thenComparingInt(scored -> scored.sentence().length()))
+                        .thenComparingInt(scored -> -scored.sentence().length()))
                 .orElse(null);
     }
 
     private static int scoreSentence(Set<String> query, String sentence) {
         String line = sentence.replaceAll("\\s+", " ").trim();
-        if (line.isBlank() || isSectionHeader(line)) {
+        if (line.isBlank() || isSectionHeader(line) || line.length() > 280) {
             return -100;
         }
         int score = overlap(query, LexicalRanker.tokens(line));
         if (line.length() < 25) {
             score -= 3;
         }
-        if (EDUCATION_FACT.matcher(line).matches()) {
-            score += 4;
-        }
-        // títulos curtos tipo só "FORMAÇÃO ACADÊMICA"
-        if (line.length() < 40 && fold(line).contains("formacao") && !EDUCATION_FACT.matcher(line).matches()) {
+        if (line.length() < 40 && fold(line).contains("formacao") && !EDUCATION_FACT.matcher(line).find()) {
             score -= 8;
         }
         return score;
@@ -183,7 +193,7 @@ public final class ExcerptChat implements ChatPort {
                     "formacao", "formação", "formado", "bacharel", "bacharelado",
                     "tecnologo", "tecnólogo", "tecnico", "técnico",
                     "graduacao", "graduação", "curso", "faculdade", "universidade",
-                    "licenciatura", "ensino", "unifebe", "senai", "cursando", "concluido"
+                    "licenciatura", "ensino", "cursando"
             ));
         }
         if (q.contains("experiencia") || q.contains("trabalhou") || q.contains("emprego")
@@ -205,7 +215,7 @@ public final class ExcerptChat implements ChatPort {
                 .replace('ú', 'u').replace('ç', 'c');
     }
 
-    static boolean overviewQuestion(String question) {
+    public static boolean overviewQuestion(String question) {
         if (question == null || question.isBlank()) {
             return false;
         }

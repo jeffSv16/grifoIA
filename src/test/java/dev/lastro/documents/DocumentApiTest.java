@@ -34,7 +34,7 @@ class DocumentApiTest {
         mvc.perform(get("/api/health"))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.provider").value("local"))
-                .andExpect(jsonPath("$.promptVersion").value("lastro-ask-v2"));
+                .andExpect(jsonPath("$.promptVersion").value("lastro-ask-v3"));
     }
 
     @Test

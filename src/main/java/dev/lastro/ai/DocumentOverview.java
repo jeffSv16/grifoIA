@@ -71,11 +71,16 @@ public final class DocumentOverview {
 
         // "Jeferson Vasselai Desenvolvedor Full Stack"
         String headLine = head.split("[.!?;\\n]", 2)[0].trim();
+        headLine = headLine.replaceFirst("(?i)\\s+\\d{1,2}\\s+[A-ZÁ-Ú].*", "").trim();
         Matcher role = Pattern.compile(
-                "(?i)^(?<name>.+?)\\s+(?<role>(?:Desenvolvedor|Engenheiro|Analista|Designer|Full Stack)\\b.*)$"
+                "(?i)^(?<name>.+?)\\s+(?<role>(?:Desenvolvedor|Engenheiro|Analista|Designer)(?:\\s+Full\\s+Stack)?(?:\\s*[./]\\s*[\\p{L}#]+){0,4})\\b"
         ).matcher(headLine);
         if (role.find() && looksLikeName(role.group("name"))) {
-            return tidy(role.group("name")) + ", " + decapitalize(tidy(role.group("role")));
+            String job = tidy(role.group("role"));
+            if (job.length() > 48) {
+                job = job.substring(0, 48).trim();
+            }
+            return tidy(role.group("name")) + ", " + decapitalize(job);
         }
         head = headLine;
 

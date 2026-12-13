@@ -59,12 +59,10 @@ public class AskService {
             return blocked;
         }
 
-        List<Chunk> context = library.search(cleaned, Math.max(limit, 8));
-        if (context.isEmpty()) {
-            context = library.recentChunks(20);
-        } else if (ExcerptChat.educationQuestion(cleaned)) {
-            // formação costuma ficar no fim do currículo — amplia o contexto
-            context = mergeChunks(context, library.recentChunks(24));
+        int retrieve = Math.min(Math.max(limit, 4), 8);
+        List<Chunk> context = library.search(cleaned, retrieve);
+        if (context.isEmpty() && ExcerptChat.overviewQuestion(cleaned)) {
+            context = library.recentChunks(4);
         }
         if (context.isEmpty()) {
             AskOutcome empty = AskOutcome.noSource();
@@ -90,6 +88,16 @@ public class AskService {
         }
 
         String answer = reply.draft().answer().trim();
+        if (AnswerGrounding.tooLong(answer)) {
+            AskOutcome dumped = AskOutcome.rejected("TOO_LONG", chat.name());
+            record(cleaned, dumped, 0, reply.promptTokens(), reply.completionTokens());
+            return dumped;
+        }
+        if (!AnswerGrounding.grounded(answer, context)) {
+            AskOutcome invented = AskOutcome.rejected("UNGROUNDED", chat.name());
+            record(cleaned, invented, 0, reply.promptTokens(), reply.completionTokens());
+            return invented;
+        }
         List<CitationView> citations = views(reply.draft(), context, answer);
         AskOutcome answered = AskOutcome.answered(answer, citations, chat.name());
         record(cleaned, answered, citations.size(), reply.promptTokens(), reply.completionTokens());
@@ -134,17 +142,6 @@ public class AskService {
         AskOutcome answered = AskOutcome.answered(text, citations, "transcript");
         record("Transcrever tudo", answered, citations.size(), null, null);
         return answered;
-    }
-
-    private static List<Chunk> mergeChunks(List<Chunk> primary, List<Chunk> extra) {
-        Map<String, Chunk> byId = new java.util.LinkedHashMap<>();
-        for (Chunk chunk : primary) {
-            byId.put(chunk.id(), chunk);
-        }
-        for (Chunk chunk : extra) {
-            byId.putIfAbsent(chunk.id(), chunk);
-        }
-        return List.copyOf(byId.values());
     }
 
     private List<CitationView> views(DraftAnswer draft, List<Chunk> context, String answer) {

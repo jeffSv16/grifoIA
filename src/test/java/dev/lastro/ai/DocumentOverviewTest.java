@@ -26,6 +26,24 @@ class DocumentOverviewTest {
     }
 
     @Test
+    void doesNotDumpAFlattenedCurriculumAsTheOverview() {
+        Chunk chunk = new Chunk(
+                "c1",
+                "d1",
+                "curriculo-jeferson",
+                "Jeferson Vasselai Desenvolvedor Full Stack 04 PROJETOS EM DESTAQUE Casal Bank - projeto em desenvolvimento 05 FORMACAO ACADEMICA Bacharelado em Sistemas de Informacao - UNIFEBE (cursando)",
+                0
+        );
+
+        String answer = DocumentOverview.describe(chunk);
+
+        assertThat(answer).isEqualTo("É um currículo de Jeferson Vasselai, desenvolvedor Full Stack.");
+        assertThat(answer).doesNotContain("UNIFEBE");
+        assertThat(answer).doesNotContain("Casal Bank");
+        assertThat(answer.length()).isLessThan(120);
+    }
+
+    @Test
     void describesAContractWithoutFilename() {
         Chunk chunk = new Chunk(
                 "c1",
