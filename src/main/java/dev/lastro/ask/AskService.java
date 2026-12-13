@@ -65,7 +65,8 @@ public class AskService {
             context = library.recentChunks(4);
         }
         if (context.isEmpty()) {
-            AskOutcome empty = AskOutcome.noSource();
+            boolean hasDocument = !library.list().isEmpty();
+            AskOutcome empty = AskOutcome.noSource(hasDocument);
             record(cleaned, empty, 0, null, null);
             return empty;
         }

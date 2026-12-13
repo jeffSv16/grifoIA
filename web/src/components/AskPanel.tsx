@@ -115,7 +115,9 @@ export function AskPanel({ onAsked, mobile = false }: AskPanelProps) {
                   ? mode === "transcript"
                     ? "Transcrição"
                     : "Resposta"
-                  : outcome.status}
+                  : outcome.status === "NO_SOURCE"
+                    ? "Fora do PDF"
+                    : outcome.status}
               </h3>
               {outcome.provider ? <Badge variant="outline">{outcome.provider}</Badge> : null}
             </div>

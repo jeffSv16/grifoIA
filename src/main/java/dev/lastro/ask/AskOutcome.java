@@ -20,6 +20,10 @@ public record AskOutcome(
     }
 
     public static AskOutcome noSource() {
+        return noSource(false);
+    }
+
+    public static AskOutcome noSource(boolean hasDocument) {
         return new AskOutcome(
                 AskStatus.NO_SOURCE,
                 null,
@@ -27,7 +31,9 @@ public record AskOutcome(
                 null,
                 AskPrompt.VERSION,
                 "NO_SOURCE",
-                "Nenhum trecho da base sustenta essa pergunta."
+                hasDocument
+                        ? "Essa pergunta não faz sentido com o PDF."
+                        : "Não tem documento na mesa pra responder."
         );
     }
 

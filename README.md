@@ -44,7 +44,7 @@ curl -s -X POST http://localhost:8080/api/asks `
   -d "{\"question\":\"Qual e o prazo de pagamento do contrato?\"}"
 ```
 
-Se a busca não achar trecho, o sistema usa os documentos mais recentes como contexto e ainda tenta responder. `NO_SOURCE` só aparece quando não há documento na base. No Supabase, a busca é por significado.
+Pergunta de visão geral (“do que se trata?”, “o pdf se trata?”) usa o documento mais recente. Se a pergunta não combina com o PDF, a resposta avisa: “Essa pergunta não faz sentido com o PDF.” Sem documento na mesa, avisa que não tem arquivo pra responder.
 
 ## OpenAI
 

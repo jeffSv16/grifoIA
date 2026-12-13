@@ -72,7 +72,23 @@ class AskServiceTest {
         AskOutcome outcome = service(library(), chat).ask("qual a capital da frança");
 
         assertThat(outcome.status()).isEqualTo(AskStatus.NO_SOURCE);
+        assertThat(outcome.message()).isEqualTo("Não tem documento na mesa pra responder.");
         assertThat(outcome.citations()).isNull();
+    }
+
+    @Test
+    void notifiesWhenTheQuestionDoesNotFitThePdf() {
+        Library library = library();
+        library.add(
+                "curriculo",
+                "pdf",
+                "Bacharelado em Sistemas de Informacao — UNIFEBE (cursando)."
+        );
+
+        AskOutcome outcome = service(library, new ExcerptChat()).ask("Qual é o prazo de pagamento do contrato?");
+
+        assertThat(outcome.status()).isEqualTo(AskStatus.NO_SOURCE);
+        assertThat(outcome.message()).isEqualTo("Essa pergunta não faz sentido com o PDF.");
     }
 
     @Test
